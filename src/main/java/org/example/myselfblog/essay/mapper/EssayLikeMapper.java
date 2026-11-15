@@ -7,5 +7,4 @@ import org.example.myselfblog.essay.entity.EssayLike;
 
 @Mapper
 public interface EssayLikeMapper extends BaseMapper<EssayLike> {
-
 }

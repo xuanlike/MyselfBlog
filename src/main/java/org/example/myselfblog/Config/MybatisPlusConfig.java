@@ -10,9 +10,9 @@ import org.springframework.context.annotation.Configuration;
 public class MybatisPlusConfig {
 
     MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
+
     @Bean
     public MybatisPlusInterceptor paginationInnerInterceptor() {
-
         PaginationInnerInterceptor paginationInnerInterceptor = new PaginationInnerInterceptor(DbType.MYSQL);
 
         paginationInnerInterceptor.setMaxLimit(50L);
@@ -20,6 +20,5 @@ public class MybatisPlusConfig {
         interceptor.addInnerInterceptor(paginationInnerInterceptor);
 
         return interceptor;
-
     }
 }

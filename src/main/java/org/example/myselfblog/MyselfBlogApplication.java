@@ -9,5 +9,4 @@ public class MyselfBlogApplication {
     public static void main(String[] args) {
         SpringApplication.run(MyselfBlogApplication.class, args);
     }
-
 }

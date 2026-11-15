@@ -9,16 +9,18 @@ import java.nio.file.Path;
 
 @Configuration
 public class WedMvcConfig implements WebMvcConfigurer {
+
     @Value("${app.upload-dir}")
     private String uploadDir;
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         String location = Path.of(uploadDir).toAbsolutePath().normalize().toUri().toString();
         if (!location.endsWith("/")) {
             location += "/";
         }
+
         registry.addResourceHandler("/images/**")
                 .addResourceLocations(location);
     }
-
 }

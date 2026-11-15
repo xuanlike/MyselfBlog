@@ -16,22 +16,28 @@ import java.util.List;
 @RestController
 @RequestMapping("/draft")
 public class DraftController {
+
     @Autowired
     private UserMapper userMapper;
+
     @Autowired
     private DraftService draftService;
+
     @Autowired
     private EssayMapper essayMapper;
+
     @PostMapping("/add")
     public Result<Long> addDraft(@RequestBody CreateDraftRequest request, @SessionAttribute(name = "loginUserId", required = false) Long userId) {
         if (userId == null) {
             throw new BusinessException(401, "请先登录");
         }
+
         User user = userMapper.selectById(userId);
         Long draftId = draftService.addDraft(request, user);
         if (draftId == null || draftId <= 0) {
             throw new BusinessException(500, "草稿创建失败，请稍后重试");
         }
+
         return new Result<>(true, "草稿创建成功", draftId);
     }
 
@@ -40,8 +46,10 @@ public class DraftController {
         if (userId == null) {
             throw new BusinessException(401, "请先登录");
         }
+
         User user = userMapper.selectById(userId);
         List<Essay> drafts = draftService.getAllDraft(user);
+
         return new Result<>(true, "草稿列表查询成功", drafts);
     }
 
@@ -53,23 +61,28 @@ public class DraftController {
         if (userId == null) {
             throw new BusinessException(401, "请先登录");
         }
+
         User user = userMapper.selectById(userId);
         boolean success = draftService.updateDraft(id, essay, user);
         if (!success) {
             throw new BusinessException(500, "草稿修改失败，请稍后重试");
         }
+
         return new Result<>(true, "草稿修改成功", null);
     }
+
     @PostMapping("/delect/{id}")
     public Result<Void> delectDraft(@SessionAttribute(name = "loginUserId", required = false) Long UserId, @PathVariable Long id) {
         if (UserId == null) {
             throw new BusinessException(401, "请先登录");
         }
+
         User user = userMapper.selectById(UserId);
         boolean success = draftService.delectDraft(id, user);
         if (!success) {
             throw new BusinessException(500, "草稿删除失败，请稍后重试");
         }
+
         return new Result<>(true, "草稿删除成功", null);
     }
 
@@ -80,11 +93,13 @@ public class DraftController {
         if (userId == null) {
             throw new BusinessException(401, "请先登录");
         }
+
         User user = userMapper.selectById(userId);
         boolean success = draftService.ToEssay(id, user);
         if (!success) {
             throw new BusinessException(500, "发布失败，请稍后重试");
         }
+
         return new Result<>(true, "发布成功", null);
     }
 }

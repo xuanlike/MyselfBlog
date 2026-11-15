@@ -18,12 +18,12 @@ import java.nio.file.Path;
 import java.util.Iterator;
 import java.util.UUID;
 
-
 @Service
-
 public class UploadImpl implements UploadService {
+
     @Autowired
     private UserMapper userMapper;
+
     @Value("${app.upload-dir}")
     private String uploadDir;
 
@@ -32,34 +32,41 @@ public class UploadImpl implements UploadService {
         if (userId == null) {
             throw new BusinessException(401, "请先登录");
         }
+
         User user = userMapper.selectById(userId);
         if (user == null) {
             throw new BusinessException(401, "登陆失效");
         }
+
         if (!"1".equals(user.getAccess())) {
             throw new BusinessException(403, "只有管理员可以上传图片");
         }
+
         if (file == null || file.isEmpty()) {
             throw new BusinessException(400, "文件请求内容不可以为空");
         }
+
         if (file.getSize() > 5L * 1024 * 1024) {
             throw new BusinessException(413, "图片大小不能超过5MB");
         }
+
         String extension;
         try {
             extension = validateImage(file);
         } catch (IOException e) {
             throw new BusinessException(400, "图片无法读取或内容已损坏");
         }
+
         try {
             Path directory = Path.of(uploadDir).toAbsolutePath().normalize();
             Files.createDirectories(directory);
             String filename = UUID.randomUUID().toString() + "." + extension;
             Path target = directory.resolve(filename);
             file.transferTo(target);
+
             return "/images/" + filename;
         } catch (IOException e) {
-           throw  new BusinessException(500, "图片保存失败，请稍后重试");
+            throw new BusinessException(500, "图片保存失败，请稍后重试");
         }
     }
 
@@ -69,13 +76,17 @@ public class UploadImpl implements UploadService {
             if (imageInputStream == null) {
                 throw new BusinessException(400, "无法识别图片");
             }
+
             Iterator<ImageReader> imageReaders = ImageIO.getImageReaders(imageInputStream);
             if (!imageReaders.hasNext()) {
                 throw new BusinessException(400, "无法识别图片");
             }
+
             ImageReader reader = imageReaders.next();
+
             try {
                 reader.setInput(imageInputStream);
+
                 String formatName = reader.getFormatName();
                 if (!"JPEG".equalsIgnoreCase(formatName) && !"PNG".equalsIgnoreCase(formatName)) {
                     throw new BusinessException(400, "只支持 JPEG、PNG 图片");
@@ -87,6 +98,7 @@ public class UploadImpl implements UploadService {
                 if (width <= 0 || height <= 0 || width > 5000 || height > 5000) {
                     throw new BusinessException(400, "图片宽高必须在1～5000像素之间");
                 }
+
                 reader.read(0); // 尝试解码，读取实际图片内容
 
                 return "JPEG".equalsIgnoreCase(formatName) ? "jpg" : "png";

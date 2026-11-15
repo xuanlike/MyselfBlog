@@ -8,8 +8,11 @@ import lombok.Data;
 @Data
 @TableName("essay_like")
 public class EssayLike {
+
     @TableId(type = IdType.AUTO)
     private Long id;
+
     private Long essayId;
+
     private Long userId;
 }

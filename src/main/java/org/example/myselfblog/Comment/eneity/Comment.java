@@ -10,11 +10,19 @@ import java.time.LocalDateTime;
 @Data
 @TableName("comment_message")
 public class Comment {
+
     @TableId(type = IdType.AUTO)
     private Long id;
+
     private Long essayId;
+
     private Long userId;
+
     private Integer status;
+
     private String content;
+
     private LocalDateTime createTime;
+
+    private Long parentId;
 }

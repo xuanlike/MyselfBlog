@@ -3,10 +3,12 @@ package org.example.myselfblog.common.exception;
 import lombok.Getter;
 
 @Getter
-public class BusinessException extends RuntimeException{
+public class BusinessException extends RuntimeException {
+
     private final int status;
-    public BusinessException(int status, String message){
+
+    public BusinessException(int status, String message) {
         super(message);
-        this.status=status;
+        this.status = status;
     }
 }

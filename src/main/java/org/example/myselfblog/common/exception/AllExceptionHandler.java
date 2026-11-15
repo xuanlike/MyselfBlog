@@ -14,8 +14,8 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 @Slf4j
 @RestControllerAdvice
 public class AllExceptionHandler {
-    @ExceptionHandler(BusinessException.class)
 
+    @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Result<Void>> handleBusiness(BusinessException e) {
         return ResponseEntity.status(e.getStatus())
                 .body(new Result<>(false, e.getMessage(), null));
@@ -41,17 +41,20 @@ public class AllExceptionHandler {
             return ResponseEntity.status(409)
                     .body(new Result<>(false, "所选分类已失效，请重新选择", null));
         }
+
         return handleDataAccess(e);
     }
 
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<Result<Void>> handleDataAccess(DataAccessException e) {
         log.error("数据库操作失败", e);
+
         return ResponseEntity.internalServerError()
                 .body(new Result<>(false, "数据库操作失败，请稍后", null));
     }
+
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<Result<Void>> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e){
+    public ResponseEntity<Result<Void>> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e) {
         return ResponseEntity.status(413).body(new Result<>(false, "上传文件或者请求体过大", null));
     }
 }

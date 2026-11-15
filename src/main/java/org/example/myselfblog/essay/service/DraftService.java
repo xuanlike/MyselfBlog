@@ -7,6 +7,7 @@ import org.example.myselfblog.user.entity.User;
 import java.util.List;
 
 public interface DraftService {
+
     List<Essay> getAllDraft(User user);
 
     boolean updateDraft(Long id, Essay essay, User user);

@@ -528,6 +528,23 @@ public class EssayImpl implements EssayService {
     }
 
     @Override
+    public EssayDetailVO getEssayEditDetail(Long essayId, User user) {
+        // 后台编辑只读详情：不写库、不累加 view_count，也不复用面向读者的 getEssay。
+        validateAdmin(user, "读取文章编辑详情");
+        validateEssayId(essayId);
+
+        Essay essay = essayMapper.selectById(essayId);
+        if (essay == null || !Integer.valueOf(1).equals(essay.getStatus())) {
+            throw new BusinessException(404, "已发布文章不存在");
+        }
+
+        EssayDetailVO detail = new EssayDetailVO();
+        BeanUtils.copyProperties(essay, detail);
+
+        return detail;
+    }
+
+    @Override
     public boolean offlineEssay(Long id, User user) {
         validateAdmin(user, "下架文章");
         validateEssayId(id);

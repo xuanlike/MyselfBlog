@@ -316,6 +316,34 @@ class EssayLifecycleIntegrationTest {
         assertThat(essayService.getUnderEssay(5L)).isNull();
     }
 
+    @Test
+    void editDetailReturnsPublishedEssayWithoutCountingView() {
+        jdbc.update("UPDATE essay_message SET view_count = 7 WHERE id = 1");
+
+        EssayDetailVO detail = essayService.getEssayEditDetail(1L, admin);
+
+        assertThat(detail.getId()).isEqualTo(1L);
+        assertThat(detail.getTitle()).isEqualTo("文章1");
+        assertThat(detail.getEssay()).isEqualTo("正文1");
+        assertThat(detail.getStatus()).isEqualTo(1);
+        assertThat(detail.getCategoryId()).isEqualTo(1L);
+        assertThat(countValue("view_count", 1L)).isEqualTo(7);
+
+        // 连续读取两次仍不能改变阅读数。
+        essayService.getEssayEditDetail(1L, admin);
+        assertThat(countValue("view_count", 1L)).isEqualTo(7);
+    }
+
+    @Test
+    void editDetailRejectsAnonymousNonAdminAndUnpublished() {
+        assertBusinessStatus(() -> essayService.getEssayEditDetail(1L, null), 401);
+        assertBusinessStatus(() -> essayService.getEssayEditDetail(1L, member), 403);
+        assertBusinessStatus(() -> essayService.getEssayEditDetail(0L, admin), 400);
+        assertBusinessStatus(() -> essayService.getEssayEditDetail(2L, admin), 404);
+        assertBusinessStatus(() -> essayService.getEssayEditDetail(3L, admin), 404);
+        assertBusinessStatus(() -> essayService.getEssayEditDetail(99L, admin), 404);
+    }
+
     private int state(Long id) {
         return jdbc.queryForObject("SELECT status FROM essay_message WHERE id = ?", Integer.class, id);
     }

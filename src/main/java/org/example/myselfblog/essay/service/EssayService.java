@@ -38,6 +38,8 @@ public interface EssayService {
 
     EssayDetailVO getEssayDetail(Long essayId, User user);
 
+    EssayDetailVO getEssayEditDetail(Long essayId, User user);
+
     boolean offlineEssay(Long id, User user);
 
     Page<Essay> getRecycleEssays(Long pageNum, Long pageSize, User user);

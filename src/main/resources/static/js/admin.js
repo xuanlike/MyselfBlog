@@ -29,6 +29,9 @@ const API = Object.freeze({
   updateArticle: (id) => `/essay/update/${id}`,
   deleteArticle: (id) => `/essay/delect/${id}`,
   pinArticle: (id) => `/essay/isTop/${id}`,
+  recycle: "/essay/recycle",
+  restoreArticle: (id) => `/essay/restore/${id}`,
+  permanentDeleteArticle: (id) => `/essay/permanent/${id}`,
   drafts: "/draft/get",
   addDraft: "/draft/add",
   updateDraft: (id) => `/draft/update/${id}`,
@@ -36,16 +39,19 @@ const API = Object.freeze({
   publishDraft: (id) => `/draft/ToEssay/${id}`,
   upload: "/upload/image",
   comments: (id) => `/comment/comments/${id}`,
+  adminComments: "/comment/admin/list",
+  reviewComment: (id) => `/comment/review/${id}`,
   deleteComment: (id) => `/comment/delect/${id}`,
   user: (id) => `/user/${id}`,
 });
 const viewNames = {
   dashboard: "工作台",
   articles: "文章管理",
-  drafts: "草稿小抽屉",
+  drafts: "草稿箱",
   categories: "分类管理",
-  comments: "评论管理",
+  comments: "评论审核",
   users: "用户查询",
+  recycle: "回收站",
 };
 const admin = {
   user: null,
@@ -54,12 +60,14 @@ const admin = {
   articles: [],
   drafts: [],
   comments: [],
+  recycle: [],
   page: 1,
   total: 0,
   pageSize: 8,
   keyword: "",
   category: "",
   commentEssayId: "",
+  commentStatus: "0",
   userId: "",
   loadId: 0,
   editor: null,
@@ -119,18 +127,18 @@ function loginGate(message = "") {
     Boolean(message),
   );
   gate(
-    `<img src="/assets/avatar.svg" alt="" width="86" height="86"><h1>正在前往前台登录…</h1><p>管理员登录后，点击顶部“进入后台”即可管理内容。</p><a class="button form-submit" href="${esc(target)}">前往登录 ${icon("arrow-right")}</a>`,
+    `<img src="/assets/avatar.svg" alt="" width="86" height="86"><h1>正在前往登录</h1><p>管理员登录后，可从顶部「管理」进入后台。</p><a class="button form-submit" href="${esc(target)}">前往登录 ${icon("arrow-right")}</a>`,
   );
   location.replace(target);
 }
 function forbiddenGate() {
   gate(
-    `<span class="gate-flower">✿</span><span class="section-kicker">THIS SPACE IS FOR THE BLOG OWNER</span><h1>这间小屋需要管理员钥匙</h1><p>当前账号已登录，管理功能需要服务端授予管理员权限。</p><div class="gate-account">${esc(admin.user?.name || admin.user?.account)} · 普通读者</div><button class="button form-submit" id="switch-account">换一个账号登录 ${icon("arrow-right")}</button><a class="gate-back" href="/">继续逛博客前台</a>`,
+    `<span class="section-kicker">Admin only</span><h1>需要管理员权限</h1><p>当前账号已登录，但管理功能需要服务端授予管理员权限。</p><div class="gate-account">${esc(admin.user?.name || admin.user?.account)} · 普通读者</div><button class="button form-submit" id="switch-account">换一个账号登录 ${icon("arrow-right")}</button><a class="gate-back" href="/">继续浏览博客前台</a>`,
   );
 }
 function connectionGate(message) {
   gate(
-    `<img src="/assets/avatar.svg" alt="" width="86" height="86"><h1>管理小屋暂时没连上</h1><p>${esc(message)}</p><button class="button form-submit" id="retry-access">重新连接</button><a class="gate-back" href="/">← 返回博客前台</a>`,
+    `<img src="/assets/avatar.svg" alt="" width="86" height="86"><h1>管理后台暂时无法连接</h1><p>${esc(message)}</p><button class="button form-submit" id="retry-access">重新连接</button><a class="gate-back" href="/">← 返回博客前台</a>`,
   );
 }
 function enter() {
@@ -191,10 +199,10 @@ function newArticleButton() {
   return `<button class="button button-yellow" data-action="new-article">${icon("pen")} 写新文章</button>`;
 }
 function empty(title, description, action = "") {
-  return `<div class="admin-empty"><span>✿</span><h2>${title}</h2><p>${description}</p>${action}</div>`;
+  return `<div class="admin-empty"><h2>${title}</h2><p>${description}</p>${action}</div>`;
 }
 function loading() {
-  return '<div class="admin-loading">正在打开小抽屉…</div>';
+  return '<div class="admin-loading">正在加载…</div>';
 }
 function pagination() {
   const pages = Math.max(1, Math.ceil(admin.total / admin.pageSize));
@@ -218,9 +226,10 @@ async function dashboard(loadId) {
     api(`${API.articles}?pageNum=1&pageSize=4`),
     api(API.drafts),
     loadCategories(),
+    api(`${API.recycle}?pageNum=1&pageSize=1`),
   ]);
   if (loadId !== admin.loadId) return;
-  const [articles, drafts, categories] = results.map((r) =>
+  const [articles, drafts, categories, recycle] = results.map((r) =>
     r.status === "fulfilled" ? r.value : null,
   );
   admin.articles = articles?.records || [];
@@ -228,14 +237,15 @@ async function dashboard(loadId) {
   const failed = results.some((r) => r.status === "rejected");
   $("#admin-content").innerHTML =
     heading(
-      `你好，${esc(admin.user.name || "博主")} <span aria-hidden="true">☀</span>`,
-      "欢迎回到你的管理小屋，今天也记录一点热爱。",
+      `你好，${esc(admin.user.name || "博主")}`,
+      "欢迎回来，今天也记录一点。",
       `<button class="button" data-action="refresh">${icon("refresh")} 刷新</button>`,
     ) +
-    `<section class="admin-hero"><div class="admin-hero-copy"><span class="section-kicker">MAKE A LITTLE ROOM FOR YOUR IDEAS</span><h2>把小小博客，<br>打理成喜欢的样子。</h2><p>写下新故事，整理旧灵感，让每一份热爱都有归处。</p><div class="admin-hero-actions">${newArticleButton()}<a class="button" href="#drafts">打开草稿箱 ${icon("arrow-right")}</a></div></div><img src="/assets/little-world.svg" alt="坐在山丘上记录生活的小兔"></section>${failed ? '<div class="admin-inline-message">有部分数据暂时没有读到，下方以“—”显示。请稍后刷新。</div>' : ""}<div class="admin-stats">${[
+    `<section class="admin-hero"><div class="admin-hero-copy"><span class="section-kicker">MAKE A LITTLE ROOM FOR YOUR IDEAS</span><h2>把学习笔记，<br>打理成喜欢的样子。</h2><p>写下新故事，整理旧灵感，让每一份热爱都有归处。</p><div class="admin-hero-actions">${newArticleButton()}<a class="button" href="#drafts">打开草稿箱 ${icon("arrow-right")}</a></div></div></section>${failed ? '<div class="admin-inline-message">有部分数据暂时没有读到，下方以“—”显示。请稍后刷新。</div>' : ""}<div class="admin-stats">${[
       { icon: "pen", value: articles?.total, label: "篇已发布文章" },
-      { icon: "archive", value: drafts?.length, label: "篇草稿，等待发芽" },
+      { icon: "archive", value: drafts?.length, label: "篇草稿" },
       { icon: "grid", value: categories?.length, label: "个内容分类" },
+      { icon: "archive", value: recycle?.total, label: "篇在回收站" },
     ]
       .map(
         (s) =>
@@ -243,7 +253,7 @@ async function dashboard(loadId) {
       )
       .join(
         "",
-      )}</div><div class="admin-dashboard-grid"><section class="admin-panel"><div class="admin-panel-header"><h2>${icon("pen")} 最近发布</h2><a href="#articles">管理全部 →</a></div><div class="admin-mini-list">${articles ? (admin.articles.length ? admin.articles.map((a) => `<div class="admin-mini-row"><img src="${esc(imageUrl(a.coverUrl))}" alt="" data-fallback="/assets/code-notes.svg"><div><h3>${esc(a.title)}</h3><p>${esc(catName(a.categoryId))} · ${dateText(a.publishTime || a.createTime) || "日期未记录"}</p></div><a href="/#article/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">去看看 ↗</a></div>`).join("") : empty("还没有发布的故事", "把今天的小想法写下来吧。")) : empty("文章暂时没有送达", "请检查服务连接后刷新。")}</div></section><section class="admin-panel"><div class="admin-note"><h2>${icon("sun")} 今天的小提醒</h2><ul><li>有灵感时，先存进草稿箱。</li><li>发布之前，记得看看正文预览。</li><li>分好类别，让好文章更容易找到。</li><li>友善回应每一份小小的回声。</li></ul><p>不慌不忙，一点一点生长。 ✿</p></div></section></div>`;
+      )}</div><div class="admin-dashboard-grid"><section class="admin-panel"><div class="admin-panel-header"><h2>${icon("pen")} 最近发布</h2><a href="#articles">管理全部 →</a></div><div class="admin-mini-list">${articles ? (admin.articles.length ? admin.articles.map((a) => `<div class="admin-mini-row"><img src="${esc(imageUrl(a.coverUrl))}" alt="" data-fallback="/assets/code-notes.svg"><div><h3>${esc(a.title)}</h3><p>${esc(catName(a.categoryId))} · ${dateText(a.publishTime || a.createTime) || "日期未记录"}</p></div><a href="/#article/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">去看看 ↗</a></div>`).join("") : empty("还没有发布的故事", "把今天的小想法写下来吧。")) : empty("文章暂时没有送达", "请检查服务连接后刷新。")}</div></section><section class="admin-panel"><div class="admin-note"><h2>${icon("sun")} 今天的小提醒</h2><ul><li>有灵感时，先存进草稿箱。</li><li>发布之前，记得看看正文预览。</li><li>分好类别，让好文章更容易找到。</li><li>友善回应每一份小小的回声。</li></ul><p>不慌不忙，一点一点积累。</p></div></section></div>`;
 }
 async function articlesView(loadId) {
   const query = new URLSearchParams({
@@ -283,7 +293,7 @@ async function draftsView(loadId) {
     ) +
     (admin.drafts.length
       ? `<div class="admin-draft-grid">${admin.drafts.map((d) => `<article class="admin-draft"><div class="admin-draft-top"><span class="category-label">${esc(catName(d.categoryId))}</span><span>${dateText(d.updateTime || d.createTime) || "日期未记录"}</span></div><h2>${esc(d.title || "还没取名的小记")}</h2><p>${esc(d.summary || d.essay || "故事正要开始，继续写下去吧。")}</p><div class="admin-row-actions"><button data-action="edit-draft" data-id="${esc(d.id)}">继续写 ${icon("pen")}</button><button data-action="publish-draft" data-id="${esc(d.id)}">发布</button><button class="danger" data-action="delete-draft" data-id="${esc(d.id)}">删除</button></div></article>`).join("")}</div>`
-      : `<section class="admin-panel">${empty("小抽屉还是空的", "写下一个想法，保存草稿，留待下次慢慢完成。", newArticleButton())}</section>`);
+      : `<section class="admin-panel">${empty("还没有草稿", "写下一个想法，保存草稿，留待下次慢慢完成。", newArticleButton())}</section>`);
 }
 async function categoriesView(loadId) {
   await loadCategories();
@@ -295,10 +305,11 @@ async function categoriesView(loadId) {
       `<button class="button button-yellow" data-action="new-category">${icon("plus")} 新建分类</button>`,
     ) +
     (admin.categories.length
-      ? `<div class="admin-category-grid">${admin.categories.map((c, i) => `<article class="admin-category-card"><div class="category-symbol">${["⌨", "☀", "♧"][i % 3]}</div><h2>${esc(c.name)}</h2><p>分类 ID · ${esc(c.id)}</p><div class="admin-row-actions"><button data-action="edit-category" data-id="${esc(c.id)}">重命名</button><button class="danger" data-action="delete-category" data-id="${esc(c.id)}">删除分类</button></div></article>`).join("")}</div>`
+      ? `<div class="admin-category-grid">${admin.categories.map((c, i) => `<article class="admin-category-card"><div class="category-symbol">${String(i + 1).padStart(2, "0")}</div><h2>${esc(c.name)}</h2><p>分类 ID · ${esc(c.id)}</p><div class="admin-row-actions"><button data-action="edit-category" data-id="${esc(c.id)}">重命名</button><button class="danger" data-action="delete-category" data-id="${esc(c.id)}">删除分类</button></div></article>`).join("")}</div>`
       : `<section class="admin-panel">${empty("先给故事分个类吧", "比如技术手记、生活碎片，或者你喜欢的任何名字。", '<button class="button" data-action="new-category">新建第一个分类</button>')}</section>`);
 }
-async function commentsView(loadId) {
+async function commentsViewLegacy(loadId) {
+  // 旧版：按文章 ID 查公开评论（只含已通过），已由下方 commentsView 取代。
   let data = null;
   let queryError = "";
   if (admin.commentEssayId) {
@@ -324,6 +335,86 @@ async function commentsView(loadId) {
       "按文章 ID 查看已公开评论，并处理不合适的留言。",
     ) +
     `<section class="admin-panel"><div class="admin-filters"><form id="comment-filter-form" class="admin-search"><label for="comment-essay-id">文章 ID</label><input id="comment-essay-id" name="essayId" type="number" min="1" step="1" required placeholder="输入要管理的文章 ID" value="${esc(admin.commentEssayId)}"><button class="button" type="submit">${icon("search")} 查看评论</button></form>${data ? `<span class="admin-filter-count">共 ${admin.total} 条公开评论</span>` : ""}</div>${queryError ? empty("这次评论没有送达", esc(queryError)) : data ? (admin.comments.length ? admin.comments.map((c) => `<article class="admin-comment"><div class="admin-comment-top"><strong>用户 #${esc(c.userId)}</strong><span>${dateText(c.createTime) || "日期未记录"}</span><span>评论 #${esc(c.id)}</span><button data-action="delete-comment" data-id="${esc(c.id)}">删除评论</button></div><p>${esc(c.content)}</p></article>`).join("") : empty("这篇文章还没有小回声", "目前没有可显示的公开评论。")) : empty("先选择一篇文章", "文章 ID 可以在文章管理列表中找到。输入后即可查看和删除公开评论。")}${data ? pagination() : ""}</section><p class="admin-capability-note">全站评论列表与待审核评论，需要新增后端接口后再扩展。当前页面只展示现有接口返回的公开评论。</p>`;
+}
+async function commentsView(loadId) {
+  const query = new URLSearchParams({
+    pageNum: admin.page,
+    pageSize: admin.pageSize,
+  });
+  if (admin.commentStatus !== "") query.set("status", admin.commentStatus);
+  const data = await api(`${API.adminComments}?${query}`);
+  if (loadId !== admin.loadId) return;
+  admin.comments = data?.records || [];
+  admin.total = Number(data?.total) || 0;
+  if (admin.page > 1 && !admin.comments.length) {
+    admin.page -= 1;
+    return renderView();
+  }
+  $("#admin-content").innerHTML =
+    heading(
+      "评论审核",
+      "新评论会先进入待审核，通过后才会显示在文章下方。",
+      `<button class="button" data-action="refresh">${icon("refresh")} 刷新</button>`,
+    ) +
+    `<section class="admin-panel"><div class="admin-filters"><div class="admin-search">${[
+      ["0", "待审核"],
+      ["1", "已通过"],
+      ["2", "已拒绝"],
+      ["", "全部"],
+    ]
+      .map(
+        ([value, text]) =>
+          `<button class="button${admin.commentStatus === value ? " is-active" : ""}" data-comment-status="${value}">${text}</button>`,
+      )
+      .join(
+        "",
+      )}</div><span class="admin-filter-count">共 ${admin.total} 条</span></div>${commentTable(admin.comments)}${admin.comments.length ? pagination() : ""}</section>`;
+}
+function commentTable(rows) {
+  if (!rows.length)
+    return empty("这里还没有评论", "读者提交的评论会先出现在待审核列表里。");
+  const statusText = { 0: "待审核", 1: "已通过", 2: "已拒绝" };
+  return `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>评论内容</th><th>文章</th><th>状态</th><th>时间</th><th>操作</th></tr></thead><tbody>${rows
+    .map(
+      (c) => `<tr><td class="title-cell"><strong>${esc(c.content)}</strong><small>用户 #${esc(c.userId)} · 评论 #${esc(c.id)}</small></td><td class="number-cell">#${esc(c.essayId)}</td><td><span class="comment-status status-${esc(c.status)}">${statusText[c.status] || "未知"}</span></td><td class="date-cell">${dateText(c.createTime) || "—"}</td><td><div class="admin-row-actions">${
+        Number(c.status) === 0
+          ? `<button data-action="approve-comment" data-id="${esc(c.id)}">通过</button><button class="danger" data-action="reject-comment" data-id="${esc(c.id)}">拒绝</button>`
+          : `<button class="danger" data-action="delete-comment" data-id="${esc(c.id)}">删除</button>`
+      }</div></td></tr>`,
+    )
+    .join("")}</tbody></table></div>`;
+}
+async function recycleView(loadId) {
+  const [data] = await Promise.all([
+    api(`${API.recycle}?pageNum=${admin.page}&pageSize=${admin.pageSize}`),
+    loadCategories(),
+  ]);
+  if (loadId !== admin.loadId) return;
+  admin.recycle = data?.records || [];
+  admin.total = Number(data?.total) || 0;
+  if (admin.page > 1 && !admin.recycle.length) {
+    admin.page -= 1;
+    return renderView();
+  }
+  $("#admin-content").innerHTML =
+    heading(
+      "回收站",
+      "被删除的文章会先留在这里，可以恢复，也可以彻底删除。",
+      `<button class="button" data-action="refresh">${icon("refresh")} 刷新</button>`,
+    ) +
+    `<section class="admin-panel">${recycleTable(admin.recycle)}${admin.recycle.length ? pagination() : ""}</section><p class="admin-capability-note">回收站仅管理员可见。彻底删除后无法恢复。</p>`;
+}
+function recycleTable(rows) {
+  if (!rows.length)
+    return empty(
+      "回收站是空的",
+      "被删除的文章会暂时留在这里，直到你恢复或彻底删除。",
+    );
+  return `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>文章</th><th>分类</th><th>删除前</th><th>操作</th></tr></thead><tbody>${rows
+    .map(
+      (a) => `<tr><td class="title-cell"><strong>${esc(a.title || "无题文章")}</strong><small>ID ${esc(a.id)}</small></td><td><span class="category-label">${esc(catName(a.categoryId))}</span></td><td class="date-cell">${a.isTop === 1 ? "置顶文章" : "已发布"}</td><td><div class="admin-row-actions"><button data-action="restore-article" data-id="${esc(a.id)}">${icon("refresh")} 恢复</button><button class="danger" data-action="destroy-article" data-id="${esc(a.id)}">彻底删除</button></div></td></tr>`,
+    )
+    .join("")}</tbody></table></div>`;
 }
 async function usersView(loadId) {
   let user = null;
@@ -378,6 +469,7 @@ async function renderView() {
       categories: categoriesView,
       comments: commentsView,
       users: usersView,
+      recycle: recycleView,
     }[admin.view](loadId);
   } catch (error) {
     if (loadId === admin.loadId)
@@ -648,6 +740,11 @@ document.addEventListener("click", async (event) => {
   if (button.id === "close-modal" || button.dataset.action === "close-modal")
     return $("#modal").close();
   if (!isAdmin()) return;
+  if (button.dataset.commentStatus !== undefined) {
+    admin.commentStatus = button.dataset.commentStatus;
+    admin.page = 1;
+    return renderView();
+  }
   if (button.dataset.adminPage) {
     admin.page = Number(button.dataset.adminPage);
     return renderView();
@@ -708,6 +805,30 @@ document.addEventListener("click", async (event) => {
       }
       return;
     }
+    case "restore-article": {
+      button.disabled = true;
+      try {
+        await api(API.restoreArticle(id), { method: "POST" });
+        toast("文章已恢复到前台。");
+        renderView();
+      } catch (error) {
+        toast(error.message, true);
+        button.disabled = false;
+      }
+      return;
+    }
+    case "destroy-article": {
+      const article = admin.recycle.find((a) => String(a.id) === id);
+      if (!article) return;
+      return confirmAction({
+        title: "彻底删除这篇文章？",
+        subject: article.title || "无题文章",
+        description: "彻底删除后无法恢复，请确认不再需要这篇记录。",
+        path: API.permanentDeleteArticle(id),
+        method: "DELETE",
+        label: "彻底删除",
+      });
+    }
     case "delete-article": {
       const article = admin.articles.find((a) => String(a.id) === id);
       if (!article) return;
@@ -715,7 +836,7 @@ document.addEventListener("click", async (event) => {
         title: "删除这篇文章？",
         subject: article.title,
         description:
-          "删除后，文章会从博客前台移除。当前接口没有回收站，请确认这篇记录已经不再需要。",
+          "删除后，文章会从博客前台移除，并移入回收站；之后可以在回收站恢复。",
         path: API.deleteArticle(id),
       });
     }
@@ -725,7 +846,7 @@ document.addEventListener("click", async (event) => {
       return confirmAction({
         title: "删除这份草稿？",
         subject: draft.title || "未命名草稿",
-        description: "当前接口没有草稿回收站，确认后会删除这份未发布的记录。",
+        description: "确认后会删除这份未发布的记录，草稿删除后无法恢复。",
         path: API.deleteDraft(id),
       });
     }
@@ -752,6 +873,25 @@ document.addEventListener("click", async (event) => {
           "该分类下有文章或草稿时，后端会拒绝删除。请先调整相关文章的分类。",
         path: API.deleteCategory(id),
       });
+    }
+    case "approve-comment":
+    case "reject-comment": {
+      button.disabled = true;
+      const approve = action === "approve-comment";
+      try {
+        await api(API.reviewComment(id), {
+          method: "POST",
+          body: { status: approve ? 1 : 2 },
+        });
+        toast(
+          approve ? "评论已通过，文章下方可以看到。" : "评论已拒绝，不会公开展示。",
+        );
+        renderView();
+      } catch (error) {
+        toast(error.message, true);
+        button.disabled = false;
+      }
+      return;
     }
     case "delete-comment": {
       const comment = admin.comments.find((c) => String(c.id) === id);

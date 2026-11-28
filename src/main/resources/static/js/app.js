@@ -103,7 +103,7 @@ const demoArticles = [
     essay:
       "# 今天的天空，是喜欢的蓝色\n\n忙碌的日子里，别忘记偶尔抬头看看天空。也许是一朵奇怪形状的云，也许是落日给树叶镀上的光。\n\n## 留住小瞬间\n\n不需要特别的设备，也不需要走很远。用手机拍一张照片，写下一句话，就能把今天留住一点点。\n\n> 愿我们都有发现小美好的眼睛。",
   },
-].map((item) => ({ ...item, author: "嘉丰", status: 1 }));
+].map((item) => ({ ...item, author: "xuanlike", status: 1 }));
 
 const state = {
   demo: new URLSearchParams(location.search).get("demo") === "1",
@@ -179,7 +179,7 @@ function renderNotice() {
   const el = $("#connection-notice");
   el.hidden = !state.demo;
   if (state.demo)
-    el.innerHTML = `<span>✿ ${state.forcedDemo ? "正在逛示例小天地 · 示例文章用于展示界面效果。" : "暂时没有连上博客，先逛逛示例小天地吧。"} 点赞演示只保留在当前页面。</span><button id="retry-connection">${state.forcedDemo ? "返回真实博客" : "重新连接"}</button>`;
+    el.innerHTML = `<span>${state.forcedDemo ? "示例内容 · 用于展示界面效果" : "暂时没有连上博客，正在展示示例内容"}，点赞只保留在当前页面。</span><button id="retry-connection">${state.forcedDemo ? "返回真实博客" : "重新连接"}</button>`;
 }
 function renderTabs() {
   $("#category-tabs").innerHTML =
@@ -320,14 +320,14 @@ async function loadArticles({ refreshStats = false } = {}) {
 function renderIntro() {
   $("#page-intro").innerHTML =
     state.route === "categories"
-      ? `<div class="page-intro-card"><span class="section-kicker">FIND YOUR LITTLE INTEREST</span><h1>把喜欢的，分门别类。</h1><p>知识、日常，还有沿途的风景。挑一个小角落，开始今天的阅读吧。</p><div class="category-overview">${state.categories.map((c, i) => `<button data-category="${esc(c.id)}"><span>${["⌨", "☀", "♧"][i % 3]} &nbsp; ${esc(c.name)}</span>${icon("arrow-up-right")}</button>`).join("") || "<p>分类正在等待管理员添加。</p>"}</div></div>`
+      ? `<div class="page-intro-card"><span class="section-kicker">Categories</span><h1>分类</h1><p>按主题浏览全部文章。</p><div class="category-overview">${state.categories.map((c, i) => `<button data-category="${esc(c.id)}"><span>${String(i + 1).padStart(2, "0")} &nbsp; ${esc(c.name)}</span>${icon("arrow-up-right")}</button>`).join("") || "<p>分类正在等待管理员添加。</p>"}</div></div>`
       : state.route === "archive"
-        ? '<div class="page-intro-card"><span class="section-kicker">EVERY LITTLE MOMENT COUNTS</span><h1>时光慢慢，故事一篇篇。</h1><p>按文章发布顺序，翻一翻走过的小脚印。置顶文章优先展示。</p></div>'
+        ? '<div class="page-intro-card"><span class="section-kicker">Archive</span><h1>归档</h1><p>按发布时间排列的全部文章，置顶内容优先显示。</p></div>'
         : "";
 }
 function renderAbout() {
   $("#article-grid").innerHTML =
-    `<article class="about-page"><div class="about-banner"><img src="/assets/avatar.svg" alt="嘉丰的卡通头像"><div><span class="section-kicker">NICE TO MEET YOU</span><h1>嗨，我是嘉丰！</h1><p>一个在代码和生活里，慢慢长大的小同学。</p></div></div><div class="about-content"><h2>在这里，记录一点热爱。 🌱</h2><p>我刚刚学完 Java 和 MySQL，现在正在学习 Spring Boot。这个博客就是我的小小练习场，也是一份慢慢积累的成长记录。</p><p>遇到不懂的知识，就多查一点资料；碰到解决不了的问题，就拆成更小的步骤。希望以后回头看时，能发现自己已经悄悄走了很远。</p><h2>正在探索的小世界</h2><div class="skill-row"><span>Java</span><span>MySQL</span><span>Spring Boot</span><span>生活记录</span><span>沿途风景</span></div><h2>不只写代码，也认真生活。</h2><p>喜欢蓝色的天空、绿色的山野，还有那些微不足道却让人开心的小事。希望这个小小角落，既能装下学习的收获，也能留下生活的温度。</p><div class="about-quote">不用着急成为很厉害的人。保持好奇，一步一步来。 ♡</div><div class="asset-credit">风景摄影：<a href="https://unsplash.com/photos/rolling-green-hills-under-a-bright-blue-sky-KvlCSWbsiR0" target="_blank" rel="noopener noreferrer">Shibin Joseph / Unsplash</a> · <a href="https://www.pexels.com/photo/lush-green-mountain-by-tranquil-lake-36856732/" target="_blank" rel="noopener noreferrer">Cătălin Todosia / Pexels</a></div></div></article>`;
+    `<article class="about-page"><div class="about-banner"><img src="/assets/avatar.svg" alt="xuanlike 的头像"><div><span class="section-kicker">About</span><h1>我是 xuanlike</h1><p>在代码与生活之间，慢慢积累。</p></div></div><div class="about-content"><h2>这里记录什么</h2><p>我学完了 Java 和 MySQL，正在学习 Spring Boot。这个博客是练习场，也是一份可以回看的成长记录。</p><p>遇到不懂的知识，就多查一点资料；碰到解决不了的问题，就拆成更小的步骤。希望以后回头看时，能发现自己已经悄悄走了很远。</p><h2>正在使用</h2><div class="skill-row"><span>Java</span><span>MySQL</span><span>Spring Boot</span><span>生活记录</span><span>沿途风景</span></div><h2>不只有代码</h2><p>喜欢蓝色的天空、绿色的山野，也喜欢那些微不足道却让人开心的小事。希望这里既能装下学习的收获，也能留下生活的温度。</p><div class="about-quote">不用着急成为很厉害的人。保持好奇，一步一步来。</div><div class="asset-credit">风景摄影：<a href="https://unsplash.com/photos/rolling-green-hills-under-a-bright-blue-sky-KvlCSWbsiR0" target="_blank" rel="noopener noreferrer">Shibin Joseph / Unsplash</a> · <a href="https://www.pexels.com/photo/lush-green-mountain-by-tranquil-lake-36856732/" target="_blank" rel="noopener noreferrer">Cătălin Todosia / Pexels</a></div></div></article>`;
 }
 
 function likedKey(id) {
@@ -355,9 +355,9 @@ async function openArticle(id) {
     if (requestId !== state.requestId) return;
     if (!article) throw new Error("这篇小记还没有找到。");
     state.article = article;
-    document.title = `${article.title} · 嘉丰的小小博客`;
+    document.title = `${article.title} · xuanlike的个人博客学习`;
     $("#article-grid").innerHTML =
-      `<article class="article-detail"><img class="detail-cover" src="${esc(imageUrl(article.coverUrl, fallbackCover(article)))}" alt="文章封面" data-fallback="${fallbackCover(article)}"><div class="detail-content"><a href="#home" class="detail-back">${icon("arrow-left")} 回到小记录</a><span class="category-label">${esc(categoryName(article.categoryId))}</span>${state.demo ? ' <span class="demo-label">示例文章</span>' : ""}<h1>${esc(article.title)}</h1><div class="detail-meta"><span>${esc(article.author || "博主")}</span><span>${dateText(article.publishTime || article.createTime) || "日期未记录"}</span><span>${countText(article.viewCount)} 次阅读</span></div><div class="prose">${markdown(article.essay)}</div><div class="detail-actions"><button class="button like-button ${liked(id) ? "liked" : ""}" id="like-article">${icon("heart")} <span>${liked(id) ? "喜欢过啦" : "喜欢这篇"} · ${Number(article.likeCount) || 0}</span></button><button class="share-button" id="share-article">${icon("share")} 复制文章链接</button></div><div id="adjacent-articles" class="adjacent-articles" hidden></div></div><section class="comments-section"><h2>聊两句吧 <span aria-hidden="true">☁</span></h2><form id="comment-form"><textarea name="content" maxlength="1000" required aria-label="评论内容" placeholder="留下一点想法，让小小的相遇有回声…"></textarea><div class="comment-submit-row"><span>${state.demo ? "示例文章仅供阅读" : "友善交流，分享你的想法（最多 1000 字）"}</span><button class="button" type="submit">${icon("pen")} 发送评论</button></div><div class="form-error" id="comment-error" hidden role="alert"></div></form><div id="comments-list" aria-live="polite"><p class="comments-empty">正在收集小回声…</p></div><button class="comments-more" id="comments-more" hidden>再读一些评论</button></section></article>`;
+      `<article class="article-detail"><img class="detail-cover" src="${esc(imageUrl(article.coverUrl, fallbackCover(article)))}" alt="文章封面" data-fallback="${fallbackCover(article)}"><div class="detail-content"><a href="#home" class="detail-back">${icon("arrow-left")} 返回文章列表</a><span class="category-label">${esc(categoryName(article.categoryId))}</span>${state.demo ? ' <span class="demo-label">示例文章</span>' : ""}<h1>${esc(article.title)}</h1><div class="detail-meta"><span>${esc(article.author || "博主")}</span><span>${dateText(article.publishTime || article.createTime) || "日期未记录"}</span><span>${countText(article.viewCount)} 次阅读</span></div><div class="prose">${markdown(article.essay)}</div><div class="detail-actions"><button class="button like-button ${liked(id) ? "liked" : ""}" id="like-article">${icon("heart")} <span>${liked(id) ? "喜欢过啦" : "喜欢这篇"} · ${Number(article.likeCount) || 0}</span></button><button class="share-button" id="share-article">${icon("share")} 复制文章链接</button></div><div id="adjacent-articles" class="adjacent-articles" hidden></div></div><section class="comments-section"><h2>评论</h2><form id="comment-form"><textarea name="content" maxlength="1000" required aria-label="评论内容" placeholder="留下一点想法，让小小的相遇有回声…"></textarea><div class="comment-submit-row"><span>${state.demo ? "示例文章仅供阅读" : "友善交流，分享你的想法（最多 1000 字）"}</span><button class="button" type="submit">${icon("pen")} 发送评论</button></div><div class="form-error" id="comment-error" hidden role="alert"></div></form><div id="comments-list" aria-live="polite"><p class="comments-empty">正在收集小回声…</p></div><button class="comments-more" id="comments-more" hidden>再读一些评论</button></section></article>`;
     if (state.demo)
       $("#comments-list").innerHTML =
         '<p class="comments-empty">这是示例小记。真实文章发布后，就可以在这里交流啦。</p>';
@@ -368,7 +368,7 @@ async function openArticle(id) {
   } catch (error) {
     if (requestId === state.requestId)
       $("#article-grid").innerHTML =
-        `<div class="empty-state"><span>☁</span><h3>这篇小记暂时打不开</h3><p>${esc(error.message)}</p><a class="button" href="#home">回到首页</a></div>`;
+        `<div class="empty-state"><strong>这篇文章暂时打不开</strong><p>${esc(error.message)}</p><a class="button" href="#home">返回首页</a></div>`;
   } finally {
     if (requestId === state.requestId)
       $("#article-grid").setAttribute("aria-busy", "false");
@@ -388,6 +388,15 @@ async function loadAdjacent(id, requestId) {
   el.hidden = !previous && !next;
   el.innerHTML = `<div>${previous ? `<button data-open-article="${esc(previous.id)}">← 上一篇<br>${esc(previous.title)}</button>` : ""}</div><div>${next ? `<button data-open-article="${esc(next.id)}">下一篇 →<br>${esc(next.title)}</button>` : ""}</div>`;
 }
+function commentItem(c) {
+  const name = esc(c.userName || `读者 #${c.userId}`);
+  const replies = (c.replies || [])
+    .map(
+      (r) => `<article class="comment-item comment-reply"><div class="comment-head"><strong>${esc(r.userName || `读者 #${r.userId}`)}</strong><time>${dateText(r.createTime)}</time></div><p>${esc(r.content)}</p></article>`,
+    )
+    .join("");
+  return `<article class="comment-item" data-comment-item="${esc(c.id)}"><div class="comment-head"><strong>${name}</strong><time>${dateText(c.createTime)}</time><button type="button" class="comment-reply-button" data-reply-to="${esc(c.id)}">回复</button></div><p>${esc(c.content)}</p>${replies ? `<div class="comment-replies">${replies}</div>` : ""}<div class="reply-box" data-reply-box="${esc(c.id)}" hidden><textarea maxlength="1000" placeholder="回复 ${name}…" aria-label="回复 ${name}"></textarea><div class="reply-actions"><button type="button" class="button" data-reply-submit="${esc(c.id)}">发送回复</button><button type="button" class="button" data-reply-cancel="${esc(c.id)}">取消</button></div></div></article>`;
+}
 async function loadComments(append = false) {
   const id = state.articleId,
     page = state.commentPage;
@@ -398,10 +407,7 @@ async function loadComments(append = false) {
     if (state.articleId !== id || state.route !== "article") return;
     const el = $("#comments-list");
     const html = (data.records || [])
-      .map(
-        (c) =>
-          `<article class="comment-item"><div><strong>小伙伴 #${esc(c.userId)}</strong><time>${dateText(c.createTime)}</time></div><p>${esc(c.content)}</p></article>`,
-      )
+      .map((c) => commentItem(c))
       .join("");
     if (append) el.insertAdjacentHTML("beforeend", html);
     else
@@ -463,7 +469,7 @@ function openAccount() {
   if (!state.user) return openAuth("login");
   showModal(
     "我的小角落",
-    `<div class="account-summary"><img src="/assets/avatar.svg" alt=""><div><h3>${esc(state.user.name)}</h3><p>${state.user.access === "1" ? "博客管理员" : "快乐的小读者"} · ${esc(state.user.account)}</p></div></div><div class="account-links">${state.user.access === "1" ? `<a class="button" href="/admin/index.html">进入管理后台 ${icon("arrow-up-right")}</a>` : ""}<button class="button logout-button" id="logout-button">退出当前账号 ${icon("arrow-right")}</button></div>`,
+    `<div class="account-summary"><img src="/assets/avatar.svg" alt=""><div><h3>${esc(state.user.name)}</h3><p>${state.user.access === "1" ? "博客管理员" : "普通读者"} · ${esc(state.user.account)}</p></div></div><div class="account-links">${state.user.access === "1" ? `<a class="button" href="/admin/index.html">进入管理后台 ${icon("arrow-up-right")}</a>` : ""}<button class="button logout-button" id="logout-button">退出当前账号 ${icon("arrow-right")}</button></div>`,
   );
 }
 async function submitAuth(form) {
@@ -496,7 +502,7 @@ async function submitAuth(form) {
     $("#modal").close();
     toast(
       state.user.access === "1"
-        ? "登录成功！需要管理内容时，点击右上角“进入后台”。"
+        ? "登录成功！需要管理内容时，点击右上角「管理」进入后台。"
         : `欢迎回来，${state.user.name || "小伙伴"}！`,
     );
   } catch (error) {
@@ -543,6 +549,29 @@ async function likeArticle() {
     button.disabled = false;
   }
 }
+async function submitReply(button, parentId) {
+  if (state.demo) return toast("这是一篇示例文章，暂不支持回复。");
+  if (!requireUser()) return;
+  const box = button.closest(".reply-box");
+  const textarea = box?.querySelector("textarea");
+  const content = textarea?.value.trim();
+  if (!content) return toast("写一点想回复的话吧。", true);
+  const articleId = state.articleId;
+  button.disabled = true;
+  try {
+    await api(`/comment/add/${articleId}`, {
+      method: "POST",
+      body: { content, parentId: Number(parentId) },
+    });
+    box.hidden = true;
+    textarea.value = "";
+    toast("回复已提交，审核通过后会显示在这里。");
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
 async function submitComment(form) {
   if (state.demo)
     return toast("这是一篇示例文章。真实文章发布后，就可以评论啦。");
@@ -555,12 +584,8 @@ async function submitComment(form) {
   $("#comment-error").hidden = true;
   try {
     await api(`/comment/add/${id}`, { method: "POST", body: { content } });
-    if (state.articleId === id) {
-      form.reset();
-      state.commentPage = 1;
-      await loadComments();
-    }
-    toast("收到你的小回声啦！");
+    if (state.articleId === id) form.reset();
+    toast("评论已提交，审核通过后会显示在这里。");
   } catch (error) {
     formError(error.message, "#comment-error");
   } finally {
@@ -578,7 +603,7 @@ function route() {
     : ["home", "categories", "archive", "about"].includes(hash)
       ? hash
       : "home";
-  document.title = "嘉丰的小小博客 · 把热爱慢慢收藏";
+  document.title = "xuanlike的个人博客学习";
   document.body.classList.toggle("view-page", state.route !== "home");
   $$(".desktop-nav a").forEach((a) => {
     const active = a.dataset.nav === state.route;
@@ -599,7 +624,7 @@ function route() {
     state.view === "list" && !detail && state.route !== "archive",
   );
   $("#feed-title").innerHTML =
-    `${state.route === "archive" ? "时光里的小脚印" : "最近的小记录"} <span class="heading-sprout" aria-hidden="true">⌁</span>`;
+    `${state.route === "archive" ? "归档" : "最新文章"} <span class="heading-sprout" aria-hidden="true"></span>`;
   if (previousRoute !== state.route) state.page = 1;
   renderIntro();
   renderTabs();
@@ -699,6 +724,22 @@ document.addEventListener("click", async (event) => {
     return;
   }
   if (button.dataset.search) return search(button.dataset.search);
+  if (button.dataset.replyTo) {
+    const box = $(`[data-reply-box="${button.dataset.replyTo}"]`);
+    if (!box) return;
+    const show = box.hidden;
+    $$(".reply-box").forEach((el) => (el.hidden = true));
+    box.hidden = !show;
+    if (show) box.querySelector("textarea")?.focus();
+    return;
+  }
+  if (button.dataset.replyCancel) {
+    const box = $(`[data-reply-box="${button.dataset.replyCancel}"]`);
+    if (box) box.hidden = true;
+    return;
+  }
+  if (button.dataset.replySubmit)
+    return submitReply(button, button.dataset.replySubmit);
   if (button.dataset.authMode) return openAuth(button.dataset.authMode);
   if (button.dataset.openArticle) {
     location.hash = `article/${button.dataset.openArticle}`;

@@ -1,6 +1,6 @@
-# 嘉丰的小小博客
+# xuanlike的个人博客学习
 
-基于现有 Spring Boot 接口制作的蓝、绿、黄卡通风格博客。前端使用原生 HTML、CSS、JavaScript，无需安装 Node.js 或单独启动前端项目。
+基于现有 Spring Boot 接口制作的蓝白简约风格博客。前端使用原生 HTML、CSS、JavaScript，无需安装 Node.js 或单独启动前端项目。
 
 ## 启动和查看
 
@@ -38,7 +38,7 @@ $env:DB_PASSWORD = "你的本机数据库密码"
 - 注册、登录、退出，以及刷新后恢复 Session 登录态。
 - 管理功能集中在独立后台：新建文章、文章编辑/删除/置顶、草稿保存/续写/发布/删除、封面上传、分类管理、按文章管理公开评论、按 ID 查询用户。
 
-游客无需登录即可浏览前台。普通用户和管理员登录后都留在前台，管理员额外显示顶部“进入后台”按钮，点击后才进入后台。后台顶部的“查看博客”可以直接返回前台，前后台共享 Session，退出状态也会同步。前端编辑已发布文章仍预留了 `GET /admin/essays/{id}`，当前后端尚未提供这个地址，未接通时会显示待接入提示。[后台接口对接清单](docs/backend-admin-contract.md) 保留了前端原有的对接规划；当前接口以 Java Controller 为准。
+游客无需登录即可浏览前台。普通用户和管理员登录后都留在前台，管理员额外显示顶部“进入后台”按钮，点击后才进入后台。后台顶部的“查看博客”可以直接返回前台，前后台共享 Session，退出状态也会同步。后台编辑已发布文章通过 `GET /admin/essays/{id}` 读取完整正文。该接口只读：不写库、不增加阅读次数，匿名返回 401、普通用户返回 403、草稿或回收站文章返回 404。[后台接口对接清单](docs/backend-admin-contract.md) 保留了前端原有的对接规划；当前接口以 Java Controller 为准。
 
 当前后端还提供文章标签、分类和标签组合筛选、文章下架、回收站恢复与彻底删除、评论审核及回复、邮箱验证码注册、修改和重置密码、博客配置及统计接口。这些能力是否已显示在页面上，取决于前端是否完成对应接口的对接。本次同步本地后端并完善测试，前端代码保持原样。
 
@@ -51,15 +51,15 @@ $env:DB_PASSWORD = "你的本机数据库密码"
 | 文件 | 作用 | 常见修改场景 |
 | --- | --- | --- |
 | `src/main/resources/static/index.html` | 页面骨架、导航、首页介绍、侧边栏 | 修改博客名称、欢迎语、公告 |
-| `src/main/resources/static/css/style.css` | 配色、布局、卡片、弹窗、响应式样式 | 修改主色、字号和手机端排版 |
+| `src/main/resources/static/css/site.css` | 设计变量、布局、卡片、弹窗、响应式样式 | 修改主色、字号和手机端排版 |
 | `src/main/resources/static/js/app.js` | 请求接口、页面路由、数据渲染、表单提交 | 对接新接口、修改示例文章、修改“关于我” |
 | `src/main/resources/static/js/common.js` | 前后台共用的请求、转义、图标和 Markdown 工具 | 修改统一请求处理或正文排版 |
 | `src/main/resources/static/admin/index.html` | 后台页面骨架、侧栏和登录区域 | 修改后台名称和导航 |
-| `src/main/resources/static/css/admin.css` | 后台工作台、表格、编辑器和手机布局 | 调整后台样式 |
+| `src/main/resources/static/css/console.css` | 后台工作台、表格、编辑器和手机布局 | 调整后台样式 |
 | `src/main/resources/static/js/admin.js` | 后台全部管理操作，顶部集中定义 API 地址 | 对接后台接口 |
-| `src/main/resources/static/assets/` | SVG 手绘素材、头像和本地风景照片 | 替换封面或头像 |
+| `src/main/resources/static/assets/` | SVG 图标、头像和本地风景照片 | 替换封面或头像 |
 
-CSS 顶部 `:root` 中集中定义了主色，例如 `--blue`、`--green` 和 `--yellow`。
+CSS 顶部 `:root` 中集中定义了设计变量，例如 `--text`、`--border`、`--accent`。调整配色时只改这些变量即可。
 
 ## 一个请求怎样变成页面
 
@@ -93,11 +93,12 @@ CSS 顶部 `:root` 中集中定义了主色，例如 `--blue`、`--green` 和 `-
 .\mvnw.cmd -B clean verify
 ```
 
-测试已适配当前五参数的 `getAllEssay(pageNum, pageSize, keyword, categoryId, tagId)` 和文章详情接口，当前共 127 个测试，全部通过，无跳过。
+测试已适配当前五参数的 `getAllEssay(pageNum, pageSize, keyword, categoryId, tagId)` 和文章详情接口，当前共 135 个测试。Spring 上下文和 H2 用例在 Maven 下可直接运行；Mockito 单元测试需要 JVM 允许动态附加 agent，若 Maven 报 `Could not initialize plugin: interface org.mockito.plugins.MockMaker`，可先在 IDE 中运行这类用例。
 
 | 测试范围 | 验证内容 |
 | --- | --- |
 | Controller | 请求参数绑定、分页默认值、登录拦截、业务状态码、错误 JSON 和数据库异常响应 |
+| 后台编辑详情 | 管理员读取已发布文章完整正文，匿名、普通用户和草稿/回收站的状态码，读取不增加阅读次数 |
 | 文章校验 | 标题、摘要、封面长度边界，分类、标签和分页参数，发布失败处理 |
 | 查询与分页 | 分类、标签和关键词组合筛选，置顶/发布时间/ID 排序，末页、空页、每页 1 与 50 条 |
 | 文章与草稿 | 自增主键、发布、编辑、下架、草稿保存和发布、回收站恢复、关联数据清理 |

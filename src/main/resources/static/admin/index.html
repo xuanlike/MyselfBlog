@@ -3,111 +3,105 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#e4edda" />
+    <meta name="theme-color" content="#f7f9fb" />
     <meta name="robots" content="noindex,nofollow" />
-    <title>管理后台 · 嘉丰的小小博客</title>
+    <title>管理后台 · xuanlike的个人博客学习</title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/css/style.css" />
-    <link rel="stylesheet" href="/css/admin.css" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/console.css" />
     <script src="/js/common.js" defer></script>
     <script src="/js/admin.js" defer></script>
   </head>
   <body class="admin-body">
     <a class="skip-link" href="#admin-content">跳到后台内容</a>
+
     <section id="access-gate" class="access-gate" aria-live="polite">
       <div class="gate-card">
-        <img src="/assets/avatar.svg" alt="" width="86" height="86" /><span
-          class="section-kicker"
-          >A LITTLE SPACE TO CREATE</span
-        >
-        <h1>正在确认你的身份…</h1>
-        <p>稍等一下，马上打开管理小屋。</p>
+        <img src="/assets/avatar.svg" alt="" width="56" height="56" />
+        <span class="section-kicker">Admin</span>
+        <h1>正在确认身份</h1>
+        <p>稍等一下，马上进入管理后台。</p>
+        <a class="button" href="/">返回前台</a>
       </div>
     </section>
+
     <div class="admin-layout" id="admin-layout" hidden>
       <aside class="admin-sidebar">
-        <a class="admin-brand" href="#dashboard"
-          ><img src="/assets/favicon.svg" alt="" width="43" height="43" /><span
-            >嘉丰的小小博客<small>管理小屋 · ADMIN STUDIO</small></span
-          ></a
-        >
-        <div class="admin-sidebar-label">把热爱打理好</div>
+        <a class="admin-brand" href="#dashboard">
+          <img src="/assets/favicon.svg" alt="" width="26" height="26" />
+          <span>xuanlike的个人博客学习<small>管理后台</small></span>
+        </a>
+        <p class="admin-sidebar-label">内容</p>
         <nav class="admin-nav" aria-label="后台导航">
           <a href="#dashboard" data-admin-nav="dashboard"
-            ><span data-icon="home"></span>工作台<span>01</span></a
+            ><span data-icon="home"></span><span>工作台</span><span>01</span></a
           >
           <a href="#articles" data-admin-nav="articles"
-            ><span data-icon="pen"></span>文章管理<span>02</span></a
+            ><span data-icon="pen"></span><span>文章</span><span>02</span></a
           >
           <a href="#drafts" data-admin-nav="drafts"
-            ><span data-icon="archive"></span>草稿小抽屉<span>03</span></a
+            ><span data-icon="list"></span><span>草稿</span><span>03</span></a
           >
           <a href="#categories" data-admin-nav="categories"
-            ><span data-icon="grid"></span>分类管理<span>04</span></a
+            ><span data-icon="grid"></span><span>分类</span><span>04</span></a
           >
           <a href="#comments" data-admin-nav="comments"
-            ><span data-icon="message"></span>评论管理<span>05</span></a
+            ><span data-icon="message"></span><span>评论</span><span>05</span></a
           >
           <a href="#users" data-admin-nav="users"
-            ><span data-icon="user"></span>用户查询<span>06</span></a
+            ><span data-icon="user"></span><span>用户</span><span>06</span></a
+          >
+          <a href="#recycle" data-admin-nav="recycle"
+            ><span data-icon="archive"></span><span>回收站</span><span>07</span></a
           >
         </nav>
-        <div class="admin-sidebar-note">
-          <span>✿</span>
-          <p>认真记录，慢慢生长。<br />今天也写下一点小美好。</p>
-        </div>
-        <a class="admin-back-link" href="/"
-          ><span data-icon="arrow-left"></span>返回博客前台<span
-            data-icon="arrow-up-right"
-          ></span
-        ></a>
+        <a class="admin-back-link" href="/">
+          <span data-icon="arrow-left"></span><span>返回前台</span>
+        </a>
       </aside>
+
       <div class="admin-main">
         <header class="admin-topbar">
           <div>
-            <span class="section-kicker">MY LITTLE BLOG / ADMIN</span
-            ><span id="breadcrumb">工作台</span>
+            <span class="section-kicker">Admin</span>
+            <span id="breadcrumb">工作台</span>
           </div>
           <div class="admin-identity">
-            <a class="admin-front-link" href="/"
-              ><span data-icon="home"></span>查看博客</a
-            >
-            <img
-              src="/assets/avatar.svg"
-              alt=""
-              width="32"
-              height="32"
-            /><strong id="admin-name"></strong
-            ><span class="admin-role">管理员</span
-            ><button id="admin-logout" class="admin-text-button">退出</button>
+            <a class="admin-front-link" href="/" target="_blank" rel="noopener">
+              <span data-icon="arrow-up-right"></span>查看前台
+            </a>
+            <img src="/assets/avatar.svg" alt="" width="26" height="26" />
+            <strong id="admin-name">博主</strong>
+            <span class="admin-role">管理员</span>
+            <button class="admin-text-button" id="admin-logout" type="button">
+              退出
+            </button>
           </div>
         </header>
-        <main
-          id="admin-content"
-          class="admin-content"
-          tabindex="-1"
-          aria-live="polite"
-          aria-busy="true"
-        ></main>
+
+        <main class="admin-content" id="admin-content"></main>
+
         <footer class="admin-footer">
-          <span>一点点记录，一点点进步。 ♡</span><a href="/">返回博客前台 →</a>
+          <span>xuanlike的个人博客学习 · 管理后台</span>
+          <a href="/">返回前台</a>
         </footer>
       </div>
     </div>
+
     <dialog id="modal" aria-labelledby="modal-title">
       <div class="modal-heading">
         <div>
-          <span class="section-kicker" id="modal-kicker"
-            >A LITTLE THOUGHT WORTH KEEPING</span
-          >
+          <span class="section-kicker" id="modal-kicker"></span>
           <h2 id="modal-title"></h2>
         </div>
-        <button id="close-modal" class="icon-button" aria-label="关闭弹窗">
+        <button class="icon-button" id="close-modal" type="button" aria-label="关闭">
           <span data-icon="x"></span>
         </button>
       </div>
       <div id="modal-body"></div>
+      <p class="form-error" id="modal-error" hidden></p>
     </dialog>
+
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   </body>
 </html>

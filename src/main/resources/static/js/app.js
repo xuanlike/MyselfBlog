@@ -457,8 +457,33 @@ function openAuth(mode = "login") {
   const registering = mode === "register";
   showModal(
     registering ? "成为新的小伙伴" : "欢迎回来，小伙伴！",
-    `<p class="auth-welcome">${registering ? "留一个名字，一起记录生活里的小美好。" : "登录后，就能为喜欢的文章点赞、留下评论啦。"}</p><form id="auth-form" data-mode="${mode}">${errorBox()}${field("账号", "account", "text", 'required maxlength="50" autocomplete="username" placeholder="请输入你的账号"')}${registering ? field("昵称", "name", "text", 'required maxlength="20" autocomplete="nickname" placeholder="在这里，怎么称呼你？"') : ""}${field("密码", "password", "password", `required autocomplete="${registering ? "new-password" : "current-password"}" placeholder="请输入密码"`)}${registering ? `<div class="form-row"><div class="form-field"><label for="field-sex">性别</label><select id="field-sex" name="sex" required><option value="男">男</option><option value="女">女</option></select></div>${field("年龄", "year", "number", 'required min="0" max="120" value="18"')}</div><p class="form-hint">密码按 UTF-8 编码最多 72 字节。注册账号默认是普通读者，可以点赞和评论。</p>` : ""}<button class="button form-submit" type="submit">${registering ? "注册，一起慢慢长大" : "登录，回到小天地"} ${icon("arrow-right")}</button></form><p class="auth-switch">${registering ? "已经是小伙伴了？" : "第一次来这里？"}<button data-auth-mode="${registering ? "login" : "register"}">${registering ? "去登录" : "注册一个账号"}</button></p>`,
+    `<p class="auth-welcome">${registering ? "留一个名字，一起记录生活里的小美好。" : "登录后，就能为喜欢的文章点赞、留下评论啦。"}</p><form id="auth-form" data-mode="${mode}">${errorBox()}${field("账号", "account", "text", 'required maxlength="50" autocomplete="username" placeholder="请输入你的账号"')}${registering ? field("昵称", "name", "text", 'required maxlength="20" autocomplete="nickname" placeholder="在这里，怎么称呼你？"') : ""}${field("密码", "password", "password", `required autocomplete="${registering ? "new-password" : "current-password"}" placeholder="请输入密码"`)}${registering ? `${field("邮箱", "email", "email", 'required maxlength="120" autocomplete="email" placeholder="用于接收验证码"')}<div class="form-field"><label for="field-emailCode">邮箱验证码</label><div class="code-row"><input id="field-emailCode" name="emailCode" type="text" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" placeholder="6 位验证码"><button type="button" class="button" id="send-email-code">发送验证码</button></div><p class="form-hint">验证码会发送到上面的邮箱，请留意查收。</p></div><div class="form-row"><div class="form-field"><label for="field-sex">性别</label><select id="field-sex" name="sex" required><option value="男">男</option><option value="女">女</option></select></div>${field("年龄", "year", "number", 'required min="0" max="120" value="18"')}</div><p class="form-hint">密码按 UTF-8 编码最多 72 字节。注册账号默认是普通读者，可以点赞和评论；邮箱验证码用于确认邮箱归你所有。</p>` : ""}<button class="button form-submit" type="submit">${registering ? "注册，一起慢慢长大" : "登录，回到小天地"} ${icon("arrow-right")}</button></form><p class="auth-switch">${registering ? "已经是小伙伴了？" : "第一次来这里？"}<button data-auth-mode="${registering ? "login" : "register"}">${registering ? "去登录" : "注册一个账号"}</button></p>`,
   );
+}
+async function sendEmailCode(button) {
+  const email = $("#field-email")?.value.trim();
+  if (!email) return toast("先填写邮箱地址。", true);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    return toast("邮箱格式不正确。", true);
+  button.disabled = true;
+  const original = button.textContent;
+  try {
+    await api("/sendMail/code", { method: "POST", body: { email } });
+    toast("验证码已发送，请查收邮箱。");
+    let left = 60;
+    button.textContent = `${left} 秒后重发`;
+    const timer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(timer);
+        button.disabled = false;
+        button.textContent = original;
+      } else button.textContent = `${left} 秒后重发`;
+    }, 1000);
+  } catch (error) {
+    toast(error.message, true);
+    button.disabled = false;
+  }
 }
 function requireUser() {
   if (state.user) return true;
@@ -741,6 +766,7 @@ document.addEventListener("click", async (event) => {
   if (button.dataset.replySubmit)
     return submitReply(button, button.dataset.replySubmit);
   if (button.dataset.authMode) return openAuth(button.dataset.authMode);
+  if (button.id === "send-email-code") return sendEmailCode(button);
   if (button.dataset.openArticle) {
     location.hash = `article/${button.dataset.openArticle}`;
     return;

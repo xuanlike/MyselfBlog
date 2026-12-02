@@ -1,0 +1,26 @@
+[Unit]
+Description=MyselfBlog Spring Boot 应用
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=blog
+Group=blog
+WorkingDirectory=/opt/myselfblog
+# 保证 LocalDateTime.now() 拿到北京时间，不依赖主机默认时区
+Environment="TZ=Asia/Shanghai"
+ExecStart=/usr/bin/java -Xms256m -Xmx512m -Duser.timezone=Asia/Shanghai -Dfile.encoding=UTF-8 -jar /opt/myselfblog/app.jar --spring.config.location=file:/opt/myselfblog/config/application.yml
+# 被 systemctl stop 时 JVM 收到 SIGTERM 退出码为 143，不算失败
+SuccessExitStatus=143
+Restart=always
+RestartSec=5
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

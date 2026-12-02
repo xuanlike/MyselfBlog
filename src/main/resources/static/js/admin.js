@@ -43,6 +43,16 @@ const API = Object.freeze({
   reviewComment: (id) => `/comment/review/${id}`,
   deleteComment: (id) => `/comment/delect/${id}`,
   user: (id) => `/user/${id}`,
+  tags: "/tag/get",
+  addTag: "/tag/add",
+  updateTag: (id) => `/tag/update/${id}`,
+  deleteTag: (id) => `/tag/delect/${id}`,
+  essayTags: (id) => `/essay/tags/${id}`,
+  setEssayTags: (id) => `/essay/tags/${id}`,
+  offlineArticle: (id) => `/essay/offline/${id}`,
+  blogConfig: "/blogconfig/get",
+  updateBlogConfig: "/blogconfig/update",
+  statistics: "/statistic/get",
 });
 const viewNames = {
   dashboard: "工作台",
@@ -52,6 +62,8 @@ const viewNames = {
   comments: "评论审核",
   users: "用户查询",
   recycle: "回收站",
+  tags: "标签管理",
+  settings: "站点设置",
 };
 const admin = {
   user: null,
@@ -61,6 +73,8 @@ const admin = {
   drafts: [],
   comments: [],
   recycle: [],
+  tags: [],
+  config: {},
   page: 1,
   total: 0,
   pageSize: 8,
@@ -172,7 +186,8 @@ async function init() {
     admin.user = await request(API.me);
     enter();
   } catch (error) {
-    connectionGate(error.message);
+    if (error.status === 401) loginGate();
+    else connectionGate(error.message);
   }
 }
 async function logout(loginAgain = false) {
@@ -215,7 +230,7 @@ function articleTable(records, { dashboard = false } = {}) {
       "新建文章并发布后，就会出现在这里和博客前台。",
       newArticleButton(),
     );
-  return `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>文章</th><th>分类</th><th>发布时间</th><th>阅读 / 喜欢</th><th>操作</th></tr></thead><tbody>${records.map((a) => `<tr><td class="title-cell"><strong>${esc(a.title || "无题文章")}</strong><small>${a.isTop === 1 ? "置顶 · " : ""}ID ${esc(a.id)}</small></td><td><span class="category-label">${esc(catName(a.categoryId))}</span></td><td class="date-cell">${dateText(a.publishTime || a.createTime) || "未记录日期"}</td><td class="number-cell">${Number(a.viewCount) || 0} / ${Number(a.likeCount) || 0}</td><td><div class="admin-row-actions"><a href="/#article/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">查看</a><button data-action="edit-article" data-id="${esc(a.id)}">编辑</button>${dashboard ? "" : `<button data-action="pin-article" data-id="${esc(a.id)}">${a.isTop === 1 ? "取消置顶" : "置顶"}</button><button class="danger" data-action="delete-article" data-id="${esc(a.id)}">删除</button>`}</div></td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>文章</th><th>分类</th><th>发布时间</th><th>阅读 / 喜欢</th><th>操作</th></tr></thead><tbody>${records.map((a) => `<tr><td class="title-cell"><strong>${esc(a.title || "无题文章")}</strong><small>${a.isTop === 1 ? "置顶 · " : ""}ID ${esc(a.id)}</small></td><td><span class="category-label">${esc(catName(a.categoryId))}</span></td><td class="date-cell">${dateText(a.publishTime || a.createTime) || "未记录日期"}</td><td class="number-cell">${Number(a.viewCount) || 0} / ${Number(a.likeCount) || 0}</td><td><div class="admin-row-actions"><a href="/#article/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">查看</a><button data-action="edit-article" data-id="${esc(a.id)}">编辑</button>${dashboard ? "" : `<button data-action="pin-article" data-id="${esc(a.id)}">${a.isTop === 1 ? "取消置顶" : "置顶"}</button><button data-action="offline-article" data-id="${esc(a.id)}">下架</button><button class="danger" data-action="delete-article" data-id="${esc(a.id)}">删除</button>`}</div></td></tr>`).join("")}</tbody></table></div>`;
 }
 async function loadCategories() {
   admin.categories = (await api(API.categories)) || [];
@@ -227,9 +242,10 @@ async function dashboard(loadId) {
     api(API.drafts),
     loadCategories(),
     api(`${API.recycle}?pageNum=1&pageSize=1`),
+    api(API.statistics),
   ]);
   if (loadId !== admin.loadId) return;
-  const [articles, drafts, categories, recycle] = results.map((r) =>
+  const [articles, drafts, categories, recycle, stats] = results.map((r) =>
     r.status === "fulfilled" ? r.value : null,
   );
   admin.articles = articles?.records || [];
@@ -242,10 +258,10 @@ async function dashboard(loadId) {
       `<button class="button" data-action="refresh">${icon("refresh")} 刷新</button>`,
     ) +
     `<section class="admin-hero"><div class="admin-hero-copy"><span class="section-kicker">MAKE A LITTLE ROOM FOR YOUR IDEAS</span><h2>把学习笔记，<br>打理成喜欢的样子。</h2><p>写下新故事，整理旧灵感，让每一份热爱都有归处。</p><div class="admin-hero-actions">${newArticleButton()}<a class="button" href="#drafts">打开草稿箱 ${icon("arrow-right")}</a></div></div></section>${failed ? '<div class="admin-inline-message">有部分数据暂时没有读到，下方以“—”显示。请稍后刷新。</div>' : ""}<div class="admin-stats">${[
-      { icon: "pen", value: articles?.total, label: "篇已发布文章" },
-      { icon: "archive", value: drafts?.length, label: "篇草稿" },
-      { icon: "grid", value: categories?.length, label: "个内容分类" },
-      { icon: "archive", value: recycle?.total, label: "篇在回收站" },
+      { icon: "pen", value: stats?.publishedCount ?? articles?.total, label: "篇已发布文章" },
+      { icon: "archive", value: stats?.draftCount ?? drafts?.length, label: "篇草稿" },
+      { icon: "message", value: stats?.pendingCommentCount, label: "条待审核评论" },
+      { icon: "archive", value: stats?.recycleCount ?? recycle?.total, label: "篇在回收站" },
     ]
       .map(
         (s) =>
@@ -307,6 +323,106 @@ async function categoriesView(loadId) {
     (admin.categories.length
       ? `<div class="admin-category-grid">${admin.categories.map((c, i) => `<article class="admin-category-card"><div class="category-symbol">${String(i + 1).padStart(2, "0")}</div><h2>${esc(c.name)}</h2><p>分类 ID · ${esc(c.id)}</p><div class="admin-row-actions"><button data-action="edit-category" data-id="${esc(c.id)}">重命名</button><button class="danger" data-action="delete-category" data-id="${esc(c.id)}">删除分类</button></div></article>`).join("")}</div>`
       : `<section class="admin-panel">${empty("先给故事分个类吧", "比如技术手记、生活碎片，或者你喜欢的任何名字。", '<button class="button" data-action="new-category">新建第一个分类</button>')}</section>`);
+}
+async function tagsView(loadId) {
+  const tags = (await api(API.tags)) || [];
+  if (loadId !== admin.loadId) return;
+  admin.tags = tags;
+  $("#admin-content").innerHTML =
+    heading(
+      "标签管理",
+      "标签会显示在文章详情页，方便读者按主题浏览。",
+      `<button class="button button-yellow" data-action="new-tag">${icon("plus")} 新建标签</button>`,
+    ) +
+    (tags.length
+      ? `<section class="admin-panel"><div class="admin-category-grid">${tags.map((t) => `<article class="admin-category-card"><div class="category-symbol">#</div><h2>${esc(t.name)}</h2><p>标签 ID · ${esc(t.id)}</p><div class="admin-row-actions"><button data-action="edit-tag" data-id="${esc(t.id)}">重命名</button><button class="danger" data-action="delete-tag" data-id="${esc(t.id)}">删除</button></div></article>`).join("")}</div></section>`
+      : `<section class="admin-panel">${empty("还没有标签", "先建几个标签，再在文章里勾选。", '<button class="button" data-action="new-tag">新建第一个标签</button>')}</section>`);
+}
+function openTag(id) {
+  const tag = admin.tags.find((t) => String(t.id) === String(id));
+  showModal(
+    tag ? "重命名标签" : "新建标签",
+    `<form id="tag-form" data-id="${tag ? esc(tag.id) : ""}">${errorBox()}${field("标签名称", "name", tag?.name || "", 'required maxlength="50"')}<button class="button form-submit" type="submit">${tag ? "保存名称" : "创建标签"}</button></form>`,
+  );
+}
+async function saveTag(form) {
+  const name = form.elements.name.value.trim();
+  if (!name) return formError("标签名称不能为空。");
+  const id = form.dataset.id;
+  const button = $('[type="submit"]', form);
+  button.disabled = true;
+  $("#modal-error").hidden = true;
+  try {
+    await api(id ? API.updateTag(id) : API.addTag, {
+      method: "POST",
+      body: { name },
+    });
+    $("#modal").close();
+    toast(id ? "标签名称已更新。" : "标签已创建。");
+    renderView();
+  } catch (error) {
+    formError(error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+async function settingsView(loadId) {
+  const config = (await api(API.blogConfig)) || {};
+  if (loadId !== admin.loadId) return;
+  admin.config = config;
+  $("#admin-content").innerHTML =
+    heading(
+      "站点设置",
+      "站点名称、描述和「关于我」保存在数据库里。",
+      `<button class="button" data-action="refresh">${icon("refresh")} 刷新</button>`,
+    ) +
+    `<section class="admin-panel"><form id="blogconfig-form" class="admin-settings-form">${field("站点名称", "blogName", config.blogName || "", 'maxlength="60" placeholder="例如：xuanlike的个人博客学习"')}${field("一句话描述", "blogDescription", config.blogDescription || "", 'maxlength="120" placeholder="出现在标题下方的介绍"')}<div class="form-field"><label for="admin-field-aboutMe">关于我</label><textarea id="admin-field-aboutMe" name="aboutMe" maxlength="500" rows="6" placeholder="介绍一下自己">${esc(config.aboutMe || "")}</textarea></div><div class="admin-settings-actions"><button class="button button-dark" type="submit">保存设置</button></div></form></section><p class="admin-capability-note">这些内容目前存在数据库；前台标题与文案仍使用页面里的默认值，后续可改为读取这里。</p>`;
+}
+async function saveBlogConfig(form) {
+  const button = $('[type="submit"]', form);
+  const data = Object.fromEntries(new FormData(form));
+  button.disabled = true;
+  try {
+    await api(API.updateBlogConfig, { method: "POST", body: data });
+    toast("站点设置已保存。");
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+async function mountTagPicker(form, editor) {
+  const anchor = $("#admin-field-essay", form)?.closest(".form-field");
+  if (!anchor) return;
+  const box = document.createElement("div");
+  box.className = "form-field";
+  box.innerHTML = `<label id="tag-picker-label">文章标签</label><div class="tag-picker" id="tag-picker" role="group" aria-labelledby="tag-picker-label"><span class="form-hint">正在加载标签…</span></div>`;
+  anchor.before(box);
+  const list = $("#tag-picker", box);
+  try {
+    const [all, own] = await Promise.all([
+      api(API.tags),
+      api(API.essayTags(editor.id)),
+    ]);
+    if (admin.editor !== editor || !form.isConnected) return;
+    if (!Array.isArray(all) || !Array.isArray(own))
+      throw new Error("标签接口没有返回列表，请重新打开编辑器。");
+    const ownIds = new Set(own.map((t) => String(t.id)));
+    const available = new Set(all.map((t) => String(t.id)));
+    if ([...ownIds].some((id) => !available.has(id)))
+      throw new Error("标签列表已发生变化，请重新打开编辑器。");
+    list.innerHTML = all.length
+      ? all
+          .map(
+            (t) => `<label class="tag-option"><input type="checkbox" value="${esc(t.id)}" ${ownIds.has(String(t.id)) ? "checked" : ""}><span>#${esc(t.name)}</span></label>`,
+          )
+          .join("")
+      : '<span class="form-hint">还没有标签，可以先去「标签」里新建。</span>';
+    editor.initialTagIds = ownIds;
+  } catch (error) {
+    if (admin.editor === editor && form.isConnected)
+      list.innerHTML = `<span class="form-hint">标签加载失败：${esc(error.message)}</span>`;
+  }
 }
 async function commentsViewLegacy(loadId) {
   // 旧版：按文章 ID 查公开评论（只含已通过），已由下方 commentsView 取代。
@@ -470,6 +586,8 @@ async function renderView() {
       comments: commentsView,
       users: usersView,
       recycle: recycleView,
+      tags: tagsView,
+      settings: settingsView,
     }[admin.view](loadId);
   } catch (error) {
     if (loadId === admin.loadId)
@@ -499,12 +617,17 @@ function route() {
 
 async function openEditor({ kind = "new", record = null } = {}) {
   if (!isAdmin()) return enter();
+  const modal = $("#modal");
+  const content = $("#modal-body");
+  const previousContent = content.firstElementChild;
   try {
     await loadCategories();
   } catch (error) {
     return toast(error.message, true);
   }
-  admin.editor = { kind, id: record?.id || null };
+  if (!isAdmin() || content.firstElementChild !== previousContent ||
+      (kind === "article" && !modal.open)) return;
+  const editor = (admin.editor = { kind, id: record?.id || null });
   const options = admin.categories
     .map(
       (c) =>
@@ -520,12 +643,15 @@ async function openEditor({ kind = "new", record = null } = {}) {
     `<form id="admin-editor-form">${errorBox()}${field("文章标题", "title", record?.title || "", 'required maxlength="120" placeholder="给这个故事起个名字"')}<div class="form-row"><div class="form-field"><label for="admin-field-categoryId">文章分类</label><select id="admin-field-categoryId" name="categoryId"><option value="">暂不分类</option>${options}</select></div>${field("一句话摘要", "summary", record?.summary || "", 'maxlength="200" placeholder="不超过 200 字"')}</div><div class="form-field"><label for="admin-field-coverUrl">封面图片</label><div class="cover-field-row"><input id="admin-field-coverUrl" name="coverUrl" maxlength="500" value="${esc(record?.coverUrl || "")}" placeholder="填写图片地址，或上传封面"><button type="button" class="upload-button" id="upload-cover">上传封面</button><input type="file" id="cover-file" accept="image/jpeg,image/png" hidden></div><p class="form-hint">支持 JPG / PNG，最大 5 MB，宽高不超过 5000 像素。</p><img id="cover-preview" class="admin-cover-preview" alt="封面预览" ${record?.coverUrl ? `src="${esc(imageUrl(record.coverUrl))}"` : "hidden"}></div><div class="form-field"><div class="editor-label-row"><label for="admin-field-essay">正文</label><button type="button" id="preview-toggle">预览排版</button></div><textarea id="admin-field-essay" class="editor-textarea" name="essay" required placeholder="从一个小想法开始…支持标题、加粗、列表、引用和代码块。">${esc(record?.essay || "")}</textarea><div id="editor-preview" class="prose editor-preview" hidden></div></div><p class="form-hint">${kind === "article" ? "保存后会更新已发布的文章。" : "还没写完也可以先保存草稿，发布时标题和正文都要有内容。"}</p><div class="editor-actions">${kind === "article" ? '<button class="button button-dark" type="submit" name="action" value="update">保存修改</button>' : '<button class="button" type="submit" name="action" value="draft" formnovalidate>保存草稿</button><button class="button button-dark" type="submit" name="action" value="publish">发布小记录 →</button>'}</div></form>`,
     true,
   );
+  if (kind === "article" && editor.id)
+    mountTagPicker($("#admin-editor-form"), editor);
 }
 async function editArticle(id) {
   showModal(
     "正在打开文章…",
     '<p class="admin-dialog-description">正在读取可编辑的文章内容。</p>',
   );
+  const loading = $("#modal-body").firstElementChild;
   try {
     const article = await api(API.articleForEdit(id));
     if (
@@ -536,10 +662,10 @@ async function editArticle(id) {
       throw new Error(
         "后台详情接口缺少文章 ID 或正文，请按接口清单补全返回数据。",
       );
-    if (!$("#modal").open) return;
+    if (!$("#modal").open || !loading.isConnected) return;
     await openEditor({ kind: "article", record: article });
   } catch (error) {
-    if (!isAdmin()) return;
+    if (!isAdmin() || !loading.isConnected) return;
     if (error.status === 404 || error.status === 405) {
       $("#modal-title").textContent = "编辑详情接口待接入";
       $("#modal-body").innerHTML =
@@ -558,17 +684,37 @@ async function saveEditor(event, form) {
   if (action !== "draft" && (!payload.title.trim() || !payload.essay.trim()))
     return formError("标题和正文都要写一点内容哦。");
   const editor = admin.editor;
-  if (!editor) return;
+  if (!editor || !form.isConnected || !$("#modal").open) return;
   const buttons = $$("button[type=submit]", form);
+  const picker = $("#tag-picker", form);
+  const tagIds = editor.initialTagIds
+    ? $$("input:checked", picker).map((el) => el.value)
+    : null;
+  const tagsChanged = tagIds !== null &&
+    (tagIds.length !== editor.initialTagIds.size ||
+      tagIds.some((id) => !editor.initialTagIds.has(id)));
   buttons.forEach((b) => (b.disabled = true));
+  if (picker) picker.inert = true;
   $("#modal-error").hidden = true;
   try {
-    if (editor.kind === "article")
+    if (editor.kind === "article") {
       await api(API.updateArticle(editor.id), {
         method: "POST",
         body: payload,
       });
-    else if (editor.id) {
+      if (tagsChanged) {
+        try {
+          await api(API.setEssayTags(editor.id), {
+            method: "POST",
+            body: { tagIds: tagIds.map(Number) },
+          });
+        } catch (error) {
+          if (form.isConnected && $("#modal").open)
+            formError("正文已保存，但标签保存失败：" + error.message);
+          return;
+        }
+      }
+    } else if (editor.id) {
       await api(API.updateDraft(editor.id), { method: "PUT", body: payload });
       if (action === "publish")
         await api(API.publishDraft(editor.id), { method: "POST" });
@@ -579,6 +725,7 @@ async function saveEditor(event, form) {
       editor.id = id;
       editor.kind = "draft";
     } else await api(API.addArticle, { method: "POST", body: payload });
+    if (admin.editor !== editor || !form.isConnected || !$("#modal").open) return;
     if (action === "draft") {
       toast("草稿已保存，慢慢写就好。");
     } else {
@@ -592,9 +739,11 @@ async function saveEditor(event, form) {
     }
     renderView();
   } catch (error) {
-    formError(error.message);
+    if (admin.editor === editor && form.isConnected && $("#modal").open)
+      formError(error.message);
   } finally {
     buttons.forEach((b) => (b.disabled = false));
+    if (picker) picker.inert = false;
   }
 }
 function openCategory(id = null) {
@@ -704,6 +853,8 @@ document.addEventListener("submit", (event) => {
       "article-filter-form",
       "comment-filter-form",
       "user-filter-form",
+      "tag-form",
+      "blogconfig-form",
     ].includes(form.id)
   )
     return;
@@ -730,6 +881,8 @@ document.addEventListener("submit", (event) => {
     admin.userId = form.elements.userId.value;
     return renderView();
   }
+  if (form.id === "tag-form") return saveTag(form);
+  if (form.id === "blogconfig-form") return saveBlogConfig(form);
 });
 document.addEventListener("click", async (event) => {
   const button = event.target.closest("button");
@@ -783,6 +936,32 @@ document.addEventListener("click", async (event) => {
       });
     case "new-category":
       return openCategory();
+    case "new-tag":
+      return openTag();
+    case "edit-tag":
+      return openTag(id);
+    case "delete-tag": {
+      const tag = admin.tags.find((t) => String(t.id) === id);
+      if (!tag) return;
+      return confirmAction({
+        title: "删除这个标签？",
+        subject: tag.name,
+        description: "删除后，文章与该标签的关联也会移除。",
+        path: API.deleteTag(id),
+      });
+    }
+    case "offline-article": {
+      const article = admin.articles.find((a) => String(a.id) === id);
+      if (!article) return;
+      return confirmAction({
+        title: "下架这篇文章？",
+        subject: article.title || "无题文章",
+        description:
+          "文章会从前台和本列表移除，可在草稿箱中重新发布。",
+        path: API.offlineArticle(id),
+        label: "确认下架",
+      });
+    }
     case "edit-category":
       return openCategory(id);
     case "confirm-mutation":
@@ -939,7 +1118,13 @@ watchSession(async () => {
       $("#modal").close();
       enter();
     } else if (user) $("#admin-name").textContent = user.name || user.account;
-  } catch {
+  } catch (error) {
+    if (error.status === 401 && admin.user) {
+      admin.user = null;
+      admin.editor = null;
+      $("#modal").close();
+      loginGate("登录已失效，请重新登录。");
+    }
   } finally {
     sessionRefreshPending = false;
   }

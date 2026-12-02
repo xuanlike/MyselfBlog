@@ -116,6 +116,7 @@ const state = {
   pageSize: 4,
   category: "",
   keyword: "",
+  tag: null,
   view: "grid",
   route: "home",
   user: null,
@@ -225,11 +226,13 @@ function renderPagination() {
 }
 function renderSearchSummary() {
   const el = $("#search-summary");
-  el.hidden = !state.keyword;
+  el.hidden = !state.keyword && !state.tag;
   if (!el.hidden)
-    el.innerHTML = `<span>关于「${esc(state.keyword)}」的小记录，共 ${state.total} 篇</span><button id="clear-search">清除搜索</button>`;
+    el.innerHTML = `<span>${state.tag ? `标签 #${esc(state.tag.name)}` : `关于「${esc(state.keyword)}」的小记录`}，共 ${state.total} 篇</span><button id="clear-search">清除筛选</button>`;
 }
 function emptyState() {
+  if (state.tag)
+    return '<div class="empty-state"><span>✿</span><h3>没有符合条件的文章</h3><p>可以换一个分类，或清除标签筛选。</p><button class="button" id="reset-search">清除筛选</button></div>';
   return `<div class="empty-state"><span>✿</span><h3>${state.keyword ? "还没有找到这篇小美好" : "这里的小故事，正在发芽"}</h3><p>${state.keyword ? "换个关键词，或看看其他文章吧。" : "暂时还没有文章，期待第一篇记录。"}</p><button class="button" id="${state.keyword ? "reset-search" : "show-demo"}">${state.keyword ? "清除关键词" : "先逛逛示例界面"}</button></div>`;
 }
 function renderArchive() {
@@ -283,8 +286,9 @@ async function loadArticles({ refreshStats = false } = {}) {
       });
       if (state.keyword) query.set("keyword", state.keyword);
       if (state.category) query.set("categoryId", state.category);
+      if (state.tag) query.set("tagId", state.tag.id);
       data = await api(`/essay/essays?${query}`);
-      if (!state.keyword && !state.category)
+      if (!state.keyword && !state.category && !state.tag)
         state.globalTotal = Number(data.total) || 0;
       else if (refreshStats) {
         const overall = await api("/essay/essays?pageNum=1&pageSize=1");
@@ -364,6 +368,7 @@ async function openArticle(id) {
     else {
       loadComments();
       loadAdjacent(id, requestId);
+      renderArticleTags(article.tags);
     }
   } catch (error) {
     if (requestId === state.requestId)
@@ -387,6 +392,15 @@ async function loadAdjacent(id, requestId) {
   );
   el.hidden = !previous && !next;
   el.innerHTML = `<div>${previous ? `<button data-open-article="${esc(previous.id)}">← 上一篇<br>${esc(previous.title)}</button>` : ""}</div><div>${next ? `<button data-open-article="${esc(next.id)}">下一篇 →<br>${esc(next.title)}</button>` : ""}</div>`;
+}
+function renderArticleTags(tags) {
+  if (!Array.isArray(tags) || !tags.length) return;
+  const box = document.createElement("div");
+  box.className = "detail-tags";
+  box.innerHTML = tags
+    .map((tag) => `<button type="button" data-tag-id="${esc(tag.id)}" data-tag-name="${esc(tag.name)}">#${esc(tag.name)}</button>`)
+    .join("");
+  $(".detail-meta").after(box);
 }
 function commentItem(c) {
   const name = esc(c.userName || `读者 #${c.userId}`);
@@ -454,10 +468,11 @@ function field(label, name, type = "text", extra = "") {
   return `<div class="form-field"><label for="field-${name}">${label}</label><input id="field-${name}" name="${name}" type="${type}" ${extra}></div>`;
 }
 function openAuth(mode = "login") {
+  if (mode === "reset") return openReset();
   const registering = mode === "register";
   showModal(
     registering ? "成为新的小伙伴" : "欢迎回来，小伙伴！",
-    `<p class="auth-welcome">${registering ? "留一个名字，一起记录生活里的小美好。" : "登录后，就能为喜欢的文章点赞、留下评论啦。"}</p><form id="auth-form" data-mode="${mode}">${errorBox()}${field("账号", "account", "text", 'required maxlength="50" autocomplete="username" placeholder="请输入你的账号"')}${registering ? field("昵称", "name", "text", 'required maxlength="20" autocomplete="nickname" placeholder="在这里，怎么称呼你？"') : ""}${field("密码", "password", "password", `required autocomplete="${registering ? "new-password" : "current-password"}" placeholder="请输入密码"`)}${registering ? `${field("邮箱", "email", "email", 'required maxlength="120" autocomplete="email" placeholder="用于接收验证码"')}<div class="form-field"><label for="field-emailCode">邮箱验证码</label><div class="code-row"><input id="field-emailCode" name="emailCode" type="text" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" placeholder="6 位验证码"><button type="button" class="button" id="send-email-code">发送验证码</button></div><p class="form-hint">验证码会发送到上面的邮箱，请留意查收。</p></div><div class="form-row"><div class="form-field"><label for="field-sex">性别</label><select id="field-sex" name="sex" required><option value="男">男</option><option value="女">女</option></select></div>${field("年龄", "year", "number", 'required min="0" max="120" value="18"')}</div><p class="form-hint">密码按 UTF-8 编码最多 72 字节。注册账号默认是普通读者，可以点赞和评论；邮箱验证码用于确认邮箱归你所有。</p>` : ""}<button class="button form-submit" type="submit">${registering ? "注册，一起慢慢长大" : "登录，回到小天地"} ${icon("arrow-right")}</button></form><p class="auth-switch">${registering ? "已经是小伙伴了？" : "第一次来这里？"}<button data-auth-mode="${registering ? "login" : "register"}">${registering ? "去登录" : "注册一个账号"}</button></p>`,
+    `<p class="auth-welcome">${registering ? "留一个名字，一起记录生活里的小美好。" : "登录后，就能为喜欢的文章点赞、留下评论啦。"}</p><form id="auth-form" data-mode="${mode}">${errorBox()}${field("账号", "account", "text", 'required maxlength="50" autocomplete="username" placeholder="请输入你的账号"')}${registering ? field("昵称", "name", "text", 'required maxlength="20" autocomplete="nickname" placeholder="在这里，怎么称呼你？"') : ""}${field("密码", "password", "password", `required autocomplete="${registering ? "new-password" : "current-password"}" placeholder="请输入密码"`)}${registering ? `${field("邮箱", "email", "email", 'required maxlength="120" autocomplete="email" placeholder="用于接收验证码"')}<div class="form-field"><label for="field-emailCode">邮箱验证码</label><div class="code-row"><input id="field-emailCode" name="emailCode" type="text" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" placeholder="6 位验证码"><button type="button" class="button" id="send-email-code">发送验证码</button></div><p class="form-hint">验证码会发送到上面的邮箱，请留意查收。</p></div><div class="form-row"><div class="form-field"><label for="field-sex">性别</label><select id="field-sex" name="sex" required><option value="男">男</option><option value="女">女</option></select></div>${field("年龄", "year", "number", 'required min="0" max="120" value="18"')}</div><p class="form-hint">密码按 UTF-8 编码最多 72 字节。注册账号默认是普通读者，可以点赞和评论；邮箱验证码用于确认邮箱归你所有。</p>` : ""}<button class="button form-submit" type="submit">${registering ? "注册，一起慢慢长大" : "登录，回到小天地"} ${icon("arrow-right")}</button></form><p class="auth-switch">${registering ? "已经是小伙伴了？" : "第一次来这里？"}<button data-auth-mode="${registering ? "login" : "register"}">${registering ? "去登录" : "注册一个账号"}</button></p>${registering ? "" : '<p class="auth-switch"><button data-auth-mode="reset">忘记密码？</button></p>'}`,
   );
 }
 async function sendEmailCode(button) {
@@ -467,8 +482,9 @@ async function sendEmailCode(button) {
     return toast("邮箱格式不正确。", true);
   button.disabled = true;
   const original = button.textContent;
+  const endpoint = button.dataset.endpoint || "/sendMail/code";
   try {
-    await api("/sendMail/code", { method: "POST", body: { email } });
+    await api(endpoint, { method: "POST", body: { email } });
     toast("验证码已发送，请查收邮箱。");
     let left = 60;
     button.textContent = `${left} 秒后重发`;
@@ -494,8 +510,82 @@ function openAccount() {
   if (!state.user) return openAuth("login");
   showModal(
     "我的小角落",
-    `<div class="account-summary"><img src="/assets/avatar.svg" alt=""><div><h3>${esc(state.user.name)}</h3><p>${state.user.access === "1" ? "博客管理员" : "普通读者"} · ${esc(state.user.account)}</p></div></div><div class="account-links">${state.user.access === "1" ? `<a class="button" href="/admin/index.html">进入管理后台 ${icon("arrow-up-right")}</a>` : ""}<button class="button logout-button" id="logout-button">退出当前账号 ${icon("arrow-right")}</button></div>`,
+    `<div class="account-summary"><img src="/assets/avatar.svg" alt=""><div><h3>${esc(state.user.name)}</h3><p>${state.user.access === "1" ? "博客管理员" : "普通读者"} · ${esc(state.user.account)}</p></div></div><div class="account-links">${state.user.access === "1" ? `<a class="button" href="/admin/index.html">进入管理后台 ${icon("arrow-up-right")}</a>` : ""}<button class="button" type="button" data-account-action="profile">编辑资料 ${icon("user")}</button><button class="button" type="button" data-account-action="password">修改密码 ${icon("pen")}</button><button class="button logout-button" id="logout-button">退出当前账号 ${icon("arrow-right")}</button></div>`,
   );
+}
+function openProfile() {
+  const u = state.user || {};
+  showModal(
+    "编辑资料",
+    `<form id="profile-form">${errorBox()}<div class="form-row">${field("昵称", "name", "text", `required maxlength="20" value="${esc(u.name || "")}"`)}<div class="form-field"><label for="field-sex">性别</label><select id="field-sex" name="sex"><option value="男" ${u.sex === "男" ? "selected" : ""}>男</option><option value="女" ${u.sex === "女" ? "selected" : ""}>女</option></select></div></div>${field("年龄", "year", "number", `required min="0" max="120" value="${u.year ?? 18}"`)}<button class="button form-submit" type="submit">保存资料</button></form>`,
+  );
+}
+async function submitProfile(form) {
+  const button = $('[type="submit"]', form);
+  const data = Object.fromEntries(new FormData(form));
+  data.year = Number(data.year);
+  button.disabled = true;
+  $("#modal-error").hidden = true;
+  try {
+    await api("/user/update", { method: "POST", body: data });
+    state.user = await api("/user/me");
+    renderAccount();
+    signalSessionChange();
+    $("#modal").close();
+    toast("资料已更新。");
+  } catch (error) {
+    formError(error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+function openPassword() {
+  showModal(
+    "修改密码",
+    `<p class="auth-welcome">修改成功后会退出登录，需要用新密码重新登录。</p><form id="password-form">${errorBox()}${field("当前密码", "oldPassword", "password", 'required autocomplete="current-password" placeholder="输入当前密码"')}<div class="form-row">${field("新密码", "newPassword", "password", 'required minlength="6" autocomplete="new-password" placeholder="至少 6 位"')}${field("确认新密码", "confirmPassword", "password", 'required minlength="6" autocomplete="new-password" placeholder="再输入一次"')}</div><button class="button form-submit" type="submit">保存新密码</button></form>`,
+  );
+}
+async function submitPassword(form) {
+  const button = $('[type="submit"]', form);
+  const data = Object.fromEntries(new FormData(form));
+  if (data.newPassword !== data.confirmPassword)
+    return formError("两次输入的新密码不一致。");
+  button.disabled = true;
+  $("#modal-error").hidden = true;
+  try {
+    await api("/user/password/change", { method: "POST", body: data });
+    clearSession();
+    openAuth("login");
+    toast("密码已修改，请用新密码登录。");
+  } catch (error) {
+    formError(error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+function openReset() {
+  showModal(
+    "重置密码",
+    `<p class="auth-welcome">填写注册时使用的邮箱，验证通过后可以设置新密码。</p><form id="reset-form">${errorBox()}${field("邮箱", "email", "email", 'required maxlength="120" autocomplete="email" placeholder="注册时填写的邮箱"')}<div class="form-field"><label for="field-emailCode">邮箱验证码</label><div class="code-row"><input id="field-emailCode" name="emailCode" type="text" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" placeholder="6 位验证码"><button type="button" class="button" id="send-email-code" data-endpoint="/sendMail/reset">发送验证码</button></div></div><div class="form-row">${field("新密码", "newPassword", "password", 'required minlength="6" autocomplete="new-password" placeholder="至少 6 位"')}${field("确认新密码", "confirmPassword", "password", 'required minlength="6" autocomplete="new-password" placeholder="再输入一次"')}</div><button class="button form-submit" type="submit">重置密码 ${icon("arrow-right")}</button></form><p class="auth-switch">想起来了？<button data-auth-mode="login">去登录</button></p>`,
+  );
+}
+async function submitReset(form) {
+  const button = $('[type="submit"]', form);
+  const data = Object.fromEntries(new FormData(form));
+  if (data.newPassword !== data.confirmPassword)
+    return formError("两次输入的新密码不一致。");
+  button.disabled = true;
+  $("#modal-error").hidden = true;
+  try {
+    await api("/user/reset", { method: "POST", body: data });
+    clearSession();
+    toast("密码已重置，请用新密码登录。");
+    openAuth("login");
+  } catch (error) {
+    formError(error.message);
+  } finally {
+    button.disabled = false;
+  }
 }
 async function submitAuth(form) {
   const button = $('[type="submit"]', form);
@@ -671,6 +761,16 @@ function setCategory(id) {
 }
 function search(keyword) {
   state.keyword = keyword.trim();
+  state.tag = null;
+  showFilteredArticles();
+}
+function filterByTag(id, name) {
+  state.tag = { id, name };
+  state.category = "";
+  state.keyword = "";
+  showFilteredArticles();
+}
+function showFilteredArticles() {
   state.page = 1;
   $("#search-input").value = state.keyword;
   if (["home", "categories", "archive"].includes(state.route)) {
@@ -699,6 +799,7 @@ async function connectRealBlog() {
     state.page = 1;
     state.category = "";
     state.keyword = "";
+    state.tag = null;
     $("#search-input").value = "";
     const url = new URL(location.href);
     url.searchParams.delete("demo");
@@ -720,6 +821,7 @@ function showDemo() {
   state.page = 1;
   state.category = "";
   state.keyword = "";
+  state.tag = null;
   $("#search-input").value = "";
   const url = new URL(location.href);
   url.searchParams.set("demo", "1");
@@ -731,10 +833,23 @@ function showDemo() {
 
 document.addEventListener("submit", (event) => {
   const form = event.target;
-  if (!["search-form", "auth-form", "comment-form"].includes(form.id)) return;
+  if (
+    ![
+      "search-form",
+      "auth-form",
+      "reset-form",
+      "profile-form",
+      "password-form",
+      "comment-form",
+    ].includes(form.id)
+  )
+    return;
   event.preventDefault();
   if (form.id === "search-form") search($("#search-input").value);
   if (form.id === "auth-form") submitAuth(form);
+  if (form.id === "reset-form") submitReset(form);
+  if (form.id === "profile-form") submitProfile(form);
+  if (form.id === "password-form") submitPassword(form);
   if (form.id === "comment-form") submitComment(form);
 });
 document.addEventListener("click", async (event) => {
@@ -748,7 +863,10 @@ document.addEventListener("click", async (event) => {
     $("#feed").scrollIntoView({ behavior: "smooth", block: "start" });
     return;
   }
-  if (button.dataset.search) return search(button.dataset.search);
+  if (button.dataset.tagId)
+    return filterByTag(button.dataset.tagId, button.dataset.tagName);
+  if (button.dataset.accountAction === "profile") return openProfile();
+  if (button.dataset.accountAction === "password") return openPassword();
   if (button.dataset.replyTo) {
     const box = $(`[data-reply-box="${button.dataset.replyTo}"]`);
     if (!box) return;
@@ -839,9 +957,7 @@ document.addEventListener("click", async (event) => {
       button.disabled = true;
       try {
         await api("/user/logout", { method: "POST" });
-        state.user = null;
-        renderAccount();
-        signalSessionChange();
+        clearSession();
         $("#modal").close();
         toast("已经退出啦，下次见！");
       } catch (error) {
@@ -903,6 +1019,11 @@ $("#modal").addEventListener("click", (event) => {
   }
 });
 
+function clearSession() {
+  state.user = null;
+  renderAccount();
+  signalSessionChange();
+}
 let sessionRefreshPending = false;
 async function refreshSession() {
   if (sessionRefreshPending) return;
@@ -910,7 +1031,12 @@ async function refreshSession() {
   try {
     state.user = await request("/user/me");
     renderAccount();
-  } catch {
+  } catch (error) {
+    if (error.status === 401 && state.user) {
+      state.user = null;
+      renderAccount();
+      $("#modal").close();
+    }
   } finally {
     sessionRefreshPending = false;
   }

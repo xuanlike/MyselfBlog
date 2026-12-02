@@ -35,6 +35,7 @@ build/
 ### Local configuration and runtime files ###
 /src/main/resources/application.yml
 /src/main/resources/application-local.yml
+/deploy/config/application.yml
 .env
 .env.*
 !.env.example

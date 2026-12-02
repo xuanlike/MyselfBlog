@@ -89,4 +89,20 @@
         </plugins>
     </build>
 
+    <profiles>
+        <profile>
+            <id>windows-test-temp-directory</id>
+            <activation>
+                <os>
+                    <family>Windows</family>
+                </os>
+            </activation>
+            <properties>
+                <!-- Surefire uses argLine to pass JVM options to the test process. -->
+                <!-- Mockito can fail to load its temporary JAR from a non-ASCII Windows path. -->
+                <argLine>"-Djava.io.tmpdir=${project.build.directory}"</argLine>
+            </properties>
+        </profile>
+    </profiles>
+
 </project>

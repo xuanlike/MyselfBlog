@@ -1119,3 +1119,67 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+/* 后台：编辑器标签选择与站点设置 */
+.tag-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tag-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.tag-option:hover {
+  border-color: var(--border-strong);
+}
+.tag-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.tag-option input {
+  accent-color: var(--accent);
+}
+.admin-settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+.admin-settings-form .form-field {
+  margin-bottom: 0;
+}
+.admin-settings-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 13.5px;
+  line-height: 1.8;
+  color: var(--text);
+  resize: vertical;
+}
+.admin-settings-form textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(47, 111, 159, 0.12);
+}
+.admin-settings-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.tag-option {
+  white-space: nowrap;
+}

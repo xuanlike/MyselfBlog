@@ -2,6 +2,8 @@ package org.example.myselfblog.mail.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import jakarta.mail.MessagingException;
+import lombok.extern.slf4j.Slf4j;
 import org.example.myselfblog.common.exception.BusinessException;
 import org.example.myselfblog.common.exception.EmailCodeMismatchException;
 import org.example.myselfblog.mail.entity.RegisterEmailCode;
@@ -14,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.mail.MailException;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -23,9 +26,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.regex.Pattern;
 
+@Slf4j
 @Service
 public class ResetEmailCodeService {
+
+    private static final Pattern SMTP_ERROR_CODE = Pattern.compile("^([45][0-9]{2})(?=[\\s-]|$)");
 
     @Autowired
     private ResetEmailCodeMapper resetEmailCodeMapper;
@@ -109,8 +121,44 @@ public class ResetEmailCodeService {
         try {
             sendRegisterCode(email, code);
         } catch (MailException e) {
+            logMailFailure(e);
             throw new BusinessException(503, "验证码发送失败，请稍后重试");
         }
+    }
+
+    private static void logMailFailure(MailException error) {
+        var pending = new ArrayDeque<Throwable>();
+        Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        var types = new LinkedHashSet<String>();
+        var smtpCodes = new LinkedHashSet<String>();
+        pending.add(error);
+        while (!pending.isEmpty()) {
+            Throwable failure = pending.remove();
+            if (!visited.add(failure)) {
+                continue;
+            }
+            types.add(failure.getClass().getSimpleName());
+            if (failure.getCause() != null) {
+                pending.add(failure.getCause());
+            }
+            if (failure instanceof MailSendException sendFailure) {
+                Collections.addAll(pending, sendFailure.getMessageExceptions());
+            }
+            if (failure instanceof MessagingException mailFailure) {
+                if (mailFailure.getNextException() != null) {
+                    pending.add(mailFailure.getNextException());
+                }
+                String message = mailFailure.getMessage();
+                if (message != null) {
+                    var matcher = SMTP_ERROR_CODE.matcher(message);
+                    if (matcher.find()) {
+                        smtpCodes.add(matcher.group(1));
+                    }
+                }
+            }
+        }
+        // SMTP 异常原文和堆栈可能带有收件地址或邮件内容，只记录诊断摘要。
+        log.warn("重置验证码发信失败：异常类型={}，SMTP 状态码={}", types, smtpCodes);
     }
 
     @Transactional(propagation = Propagation.MANDATORY,

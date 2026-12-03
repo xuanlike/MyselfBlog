@@ -203,8 +203,11 @@
     "articles",
     "drafts",
     "categories",
+    "tags",
     "comments",
     "users",
+    "recycle",
+    "settings",
   ]);
   function adminUrl(view = "dashboard") {
     return `/admin/index.html#${adminViews.has(view) ? view : "dashboard"}`;

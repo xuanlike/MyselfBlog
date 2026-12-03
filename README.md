@@ -15,6 +15,8 @@ $env:DB_PASSWORD = "你的本机数据库密码"
 
 真实的 `application.yml`、上传目录、编译产物和 IDE 配置不进入版本库。GitHub 中保留 `application-example.yml`，不包含你的数据库密码。首次创建空数据库时，可在数据库工具中选择目标数据库后执行 [MySQL 初始化脚本](sql/init-blog-config.sql)；已有数据库应单独编写迁移脚本。`schema-test.sql` 仅用于自动化测试，不能当作生产建表脚本。
 
+部署到 Linux 时，参见 [MySQL + systemd + nginx 部署教程](deploy/DEPLOY.md)。生产配置使用独立的 `deploy/config/application-example.yml` 模板，请在服务器上填写凭据，不要提交实际配置。
+
 注册和重置密码使用邮箱验证码。需要发送邮件时，在环境变量中设置 `MAIL_HOST`、`MAIL_PORT`、`MAIL_USERNAME`、`MAIL_PASSWORD` 和 `MAIL_SSL_ENABLED`，对应邮箱服务商的 SMTP 配置。示例配置默认使用本机邮件服务；运行自动化测试无需配置真实邮箱。
 
 1. 确认 MySQL 已启动，数据库连接与 `src/main/resources/application.yml` 保持一致。

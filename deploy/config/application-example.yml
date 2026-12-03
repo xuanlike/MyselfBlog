@@ -1,0 +1,51 @@
+# 在服务器上安装为 /opt/myselfblog/config/application.yml，填写实际凭据并将权限设为 600。
+spring:
+  application:
+    name: MyselfBlog
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  datasource:
+    username: bloguser
+    password: '替换为数据库密码'
+    url: jdbc:mysql://127.0.0.1:3306/blogmessage?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+  mail:
+    host: smtp.qq.com
+    port: 465
+    username: '替换为 SMTP 登录邮箱'
+    password: '替换为 SMTP 授权码'
+    test-connection: false
+    ssl:
+      enabled: true
+    properties:
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+  global-config:
+    db-config:
+      id-type: auto
+  mapper-locations: classpath*:/mapper/**/*.xml
+server:
+  port: 9191
+  address: 127.0.0.1
+  forward-headers-strategy: native
+  tomcat:
+    max-swallow-size: 10MB
+  servlet:
+    session:
+      cookie:
+        # 公网应通过 HTTPS 访问，并把此项改成 true。
+        secure: false
+app:
+  upload-dir: /opt/myselfblog/uploads/
+logging:
+  file:
+    name: /var/log/myselfblog/app.log
+  level:
+    root: INFO
+    org.example.myselfblog: INFO
